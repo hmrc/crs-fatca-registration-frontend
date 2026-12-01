@@ -46,6 +46,26 @@ class CheckRoutesNavigatorSpec extends SpecBase with TableDrivenPropertyChecks w
         navigator.nextPage(UnknownPage, CheckMode, UserAnswers("id")) mustBe routes.CheckYourAnswersController.onPageLoad()
       }
 
+      "must go to journey recovery when the required answer is missing" in {
+        val pages = Table(
+          "page",
+          ReporterTypePage,
+          IndWhereDoYouLivePage,
+          IsThisYourAddressPage,
+          IndContactHavePhonePage,
+          ContactHavePhonePage,
+          SecondContactHavePhonePage,
+          OrganisationContactHavePhonePage,
+          OrganisationHaveSecondContactPage,
+          OrganisationSecondContactHavePhonePage,
+          IndividualHavePhonePage
+        )
+
+        forAll(pages) {
+          page => navigator.nextPage(page, CheckMode, emptyUserAnswers) mustBe routes.JourneyRecoveryController.onPageLoad()
+        }
+      }
+
       "must go from ReporterTypePage - Individual" - {
         val ua = emptyUserAnswers.withPage(ReporterTypePage, Individual)
         "to Check Your Answers if Individual is unchanged" in {
@@ -160,6 +180,35 @@ class CheckRoutesNavigatorSpec extends SpecBase with TableDrivenPropertyChecks w
         }
       }
 
+      "must return to the unanswered business question in Check mode" in {
+        val unansweredQuestions = Table(
+          ("page", "expected"),
+          (RegisteredAddressInUKPage, RegisteredAddressInUKController.onPageLoad(CheckMode)),
+          (DoYouHaveUniqueTaxPayerReferencePage, routes.DoYouHaveUniqueTaxPayerReferenceController.onPageLoad(CheckMode)),
+          (WhatIsYourUTRPage, WhatIsYourUTRController.onPageLoad(CheckMode)),
+          (BusinessNameWithoutIDPage, BusinessNameWithoutIDController.onPageLoad(CheckMode)),
+          (HaveTradingNamePage, HaveTradingNameController.onPageLoad(CheckMode)),
+          (NonUKBusinessAddressWithoutIDPage, NonUKBusinessAddressWithoutIDController.onPageLoad(CheckMode))
+        )
+
+        forAll(unansweredQuestions) {
+          (page, expected) => navigator.nextPage(page, CheckMode, emptyUserAnswers) mustBe expected
+        }
+      }
+
+      "must ask about the UTR again when the user answers no without a reporter type" in {
+        val answers = emptyUserAnswers.withPage(DoYouHaveUniqueTaxPayerReferencePage, false)
+        navigator.nextPage(DoYouHaveUniqueTaxPayerReferencePage, CheckMode, answers) mustBe
+          routes.DoYouHaveUniqueTaxPayerReferenceController.onPageLoad(CheckMode)
+      }
+
+      "must ask for the missing trading name after editing the business name" in {
+        val answers = emptyUserAnswers
+          .withPage(BusinessNameWithoutIDPage, "Example Ltd")
+          .withPage(HaveTradingNamePage, true)
+        navigator.nextPage(BusinessNameWithoutIDPage, CheckMode, answers) mustBe BusinessTradingNameWithoutIDController.onPageLoad(CheckMode)
+      }
+
       "must go from BusinessNameWithoutIDPage to NonUKBusinessAddressWithoutIDPage when BusinessTradingNameWithoutID is populated" in {
         val userAnswers = emptyUserAnswers
           .withPage(BusinessNameWithoutIDPage, "somebusinessname")
@@ -265,6 +314,15 @@ class CheckRoutesNavigatorSpec extends SpecBase with TableDrivenPropertyChecks w
           .mustBe(controllers.individual.routes.IndContactEmailController.onPageLoad(NormalMode))
       }
 
+      "must go to address selection when no addresses were returned" in {
+        val answers = emptyUserAnswers.withPage(AddressLookupPage, Seq.empty[AddressLookup])
+        navigator.nextPage(IndWhatIsYourPostcodePage, CheckMode, answers) mustBe IndSelectAddressController.onPageLoad(CheckMode)
+      }
+
+      "must go to address selection when no lookup result is stored" in {
+        navigator.nextPage(IndWhatIsYourPostcodePage, CheckMode, emptyUserAnswers) mustBe IndSelectAddressController.onPageLoad(CheckMode)
+      }
+
       "must go from IndWhatIsYourPostcodePage to IsThisYourAddressPage when there is only one matching address" in {
         ScalaCheckPropertyChecks.forAll(arbitrary[models.AddressLookup]) {
           addressLookup =>
@@ -331,7 +389,7 @@ class CheckRoutesNavigatorSpec extends SpecBase with TableDrivenPropertyChecks w
             .mustBe(routes.CheckYourAnswersController.onPageLoad())
         }
 
-        "to CheckYourAnswersPage when user answers Yes and there is no contact email" in {
+        "to IndContactEmailPage in Normal mode when user answers Yes and there is no contact email" in {
           val userAnswers = emptyUserAnswers
             .withPage(IsThisYourAddressPage, true)
 
@@ -411,6 +469,53 @@ class CheckRoutesNavigatorSpec extends SpecBase with TableDrivenPropertyChecks w
             .mustBe(routes.YourContactDetailsController.onPageLoad(CheckMode))
         }
 
+      }
+
+      "must return to Check Your Answers when IndContact already has a phone number" in {
+        val answers = emptyUserAnswers
+          .withPage(IndContactHavePhonePage, true)
+          .withPage(IndContactPhonePage, "07700900123")
+        navigator.nextPage(IndContactHavePhonePage, CheckMode, answers) mustBe routes.CheckYourAnswersController.onPageLoad()
+      }
+
+      "must return to Check Your Answers when Contact already has a phone number" in {
+        val answers = emptyUserAnswers
+          .withPage(ContactHavePhonePage, true)
+          .withPage(ContactPhonePage, "07700900123")
+        navigator.nextPage(ContactHavePhonePage, CheckMode, answers) mustBe routes.CheckYourAnswersController.onPageLoad()
+      }
+
+      "must return to Check Your Answers when SecondContact already has a phone number" in {
+        val answers = emptyUserAnswers
+          .withPage(SecondContactHavePhonePage, true)
+          .withPage(SecondContactPhonePage, "07700900123")
+        navigator.nextPage(SecondContactHavePhonePage, CheckMode, answers) mustBe routes.CheckYourAnswersController.onPageLoad()
+      }
+
+      "must return to Check Your Answers after editing the individual contact phone number" in {
+        navigator.nextPage(IndContactPhonePage, CheckMode, emptyUserAnswers) mustBe routes.CheckYourAnswersController.onPageLoad()
+      }
+
+      "must ask for the organisation contact name after YourContactDetailsPage" in {
+        navigator.nextPage(YourContactDetailsPage, CheckMode, emptyUserAnswers) mustBe ContactNameController.onPageLoad(CheckMode)
+      }
+
+      "must return to Check Your Answers after editing a second contact name if an email is saved" in {
+        val answers = emptyUserAnswers.withPage(SecondContactEmailPage, "second@example.com")
+        navigator.nextPage(SecondContactNamePage, CheckMode, answers) mustBe routes.CheckYourAnswersController.onPageLoad()
+      }
+
+      "must return to Check Your Answers after editing a second contact email if the phone question is answered" in {
+        val answers = emptyUserAnswers.withPage(SecondContactHavePhonePage, false)
+        navigator.nextPage(SecondContactEmailPage, CheckMode, answers) mustBe routes.CheckYourAnswersController.onPageLoad()
+      }
+
+      "must return to Check Your Answers when a sole trader confirms their business and already has a contact email" in {
+        val answers = emptyUserAnswers
+          .withPage(ReporterTypePage, Sole)
+          .withPage(IsThisYourBusinessPage, true)
+          .withPage(IndContactEmailPage, "sole@example.com")
+        navigator.nextPage(IsThisYourBusinessPage, CheckMode, answers) mustBe routes.CheckYourAnswersController.onPageLoad()
       }
 
       "must go from IndContactHavePhonePage to IndContactPhonePage when user answers Yes" in {
@@ -496,6 +601,50 @@ class CheckRoutesNavigatorSpec extends SpecBase with TableDrivenPropertyChecks w
         navigator
           .nextPage(SecondContactPhonePage, CheckMode, emptyUserAnswers)
           .mustBe(routes.CheckYourAnswersController.onPageLoad())
+      }
+
+      "must ask whether the individual has a NINO" in {
+        navigator.nextPage(IndDoYouHaveNINumberPage, CheckMode, emptyUserAnswers) mustBe IndDoYouHaveNINumberController.onPageLoad(CheckMode)
+      }
+
+      "must ask for the missing NINO" in {
+        val answers = emptyUserAnswers.withPage(IndDoYouHaveNINumberPage, true)
+        navigator.nextPage(IndDoYouHaveNINumberPage, CheckMode, answers) mustBe IndWhatIsYourNINumberController.onPageLoad(CheckMode)
+      }
+
+      "must return to Check Your Answers when the NINO is saved" in {
+        val answers = emptyUserAnswers
+          .withPage(IndDoYouHaveNINumberPage, true)
+          .withPage(IndWhatIsYourNINumberPage, Nino("CC123456C"))
+        navigator.nextPage(IndDoYouHaveNINumberPage, CheckMode, answers) mustBe routes.CheckYourAnswersController.onPageLoad()
+      }
+
+      "must ask for the name when there is no NINO" in {
+        val answers = emptyUserAnswers.withPage(IndDoYouHaveNINumberPage, false)
+        navigator.nextPage(IndDoYouHaveNINumberPage, CheckMode, answers) mustBe IndWhatIsYourNameController.onPageLoad(CheckMode)
+      }
+
+      "must return to Check Your Answers when the name is saved and there is no NINO" in {
+        val answers = emptyUserAnswers
+          .withPage(IndDoYouHaveNINumberPage, false)
+          .withPage(IndWhatIsYourNamePage, Name("Alex", "Smith"))
+        navigator.nextPage(IndDoYouHaveNINumberPage, CheckMode, answers) mustBe routes.CheckYourAnswersController.onPageLoad()
+      }
+
+      "must ask where the individual lives after editing date of birth without ID" in {
+        val answers = emptyUserAnswers.withPage(IndDoYouHaveNINumberPage, false)
+        navigator.nextPage(DateOfBirthWithoutIdPage, CheckMode, answers) mustBe IndWhereDoYouLiveController.onPageLoad(CheckMode)
+      }
+
+      "must return to Check Your Answers when residence is already answered after editing date of birth without ID" in {
+        val answers = emptyUserAnswers
+          .withPage(IndDoYouHaveNINumberPage, false)
+          .withPage(IndWhereDoYouLivePage, false)
+        navigator.nextPage(DateOfBirthWithoutIdPage, CheckMode, answers) mustBe routes.CheckYourAnswersController.onPageLoad()
+      }
+
+      "must recover when the NINO answer is missing after editing date of birth without ID" in {
+        navigator.nextPage(DateOfBirthWithoutIdPage, CheckMode, emptyUserAnswers) mustBe routes.JourneyRecoveryController.onPageLoad()
       }
 
       "must go from IndWhatIsYourNINumberPage to IndContactNamePage when IndDoYouHaveNINumberPage is true" in {
@@ -757,7 +906,7 @@ class CheckRoutesNavigatorSpec extends SpecBase with TableDrivenPropertyChecks w
           .nextPage(OrganisationSecondContactHavePhonePage, CheckMode, emptyUserAnswers.withPage(OrganisationSecondContactHavePhonePage, true))
           .mustBe(controllers.changeContactDetails.routes.OrganisationSecondContactPhoneController.onPageLoad(CheckMode))
       }
-      "must go from OrganisationSecondContactHavePhonePage to OrganisationSecondContactPhonePage when user answers yes and there is a number" in {
+      "must go from OrganisationSecondContactHavePhonePage to ChangeOrganisationContactDetailsPage when user answers yes and there is a number" in {
         navigator
           .nextPage(
             OrganisationSecondContactHavePhonePage,
