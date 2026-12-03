@@ -17,6 +17,7 @@
 package navigation
 
 import base.SpecBase
+import controllers.changeContactDetails.{routes => changeRoutes}
 import controllers.individual.routes._
 import controllers.organisation.routes._
 import controllers.routes
@@ -28,6 +29,7 @@ import org.scalacheck.Arbitrary.arbitrary
 import org.scalatest.prop.TableDrivenPropertyChecks
 import org.scalatestplus.scalacheck.ScalaCheckPropertyChecks
 import pages._
+import pages.changeContactDetails.{IndividualEmailPage, IndividualHavePhonePage, IndividualPhonePage}
 import uk.gov.hmrc.domain.Nino
 
 import java.time.{Clock, LocalDate}
@@ -44,6 +46,26 @@ class NormalRoutesNavigatorSpec extends SpecBase with TableDrivenPropertyChecks 
 
         case object UnknownPage extends Page
         navigator.nextPage(UnknownPage, NormalMode, UserAnswers("id")) mustBe routes.IndexController.onPageLoad
+      }
+
+      "must go to journey recovery when the required answer is missing" in {
+        val pages = Table(
+          "page",
+          IndDateOfBirthPage,
+          RegisteredAddressInUKPage,
+          HaveTradingNamePage,
+          ContactHavePhonePage,
+          HaveSecondContactPage,
+          SecondContactHavePhonePage,
+          IndDoYouHaveNINumberPage,
+          IndWhereDoYouLivePage,
+          IsThisYourAddressPage,
+          IndContactHavePhonePage
+        )
+
+        forAll(pages) {
+          page => navigator.nextPage(page, NormalMode, emptyUserAnswers) mustBe routes.JourneyRecoveryController.onPageLoad()
+        }
       }
 
       "must go from ReporterTypePage to IndDoYouHaveNINumberPage for Individual reporter" in {
@@ -107,7 +129,7 @@ class NormalRoutesNavigatorSpec extends SpecBase with TableDrivenPropertyChecks 
           .success
           .value
 
-        navigator.nextPage(DateOfBirthWithoutIdPage, NormalMode, userAnswers) mustBe IndWhereDoYouLiveController.onPageLoad(NormalMode)
+        navigator.nextPage(IndDateOfBirthPage, NormalMode, userAnswers) mustBe IndWhereDoYouLiveController.onPageLoad(NormalMode)
       }
 
       val organisationReporterTypes = TableDrivenPropertyChecks.Table(
@@ -202,6 +224,42 @@ class NormalRoutesNavigatorSpec extends SpecBase with TableDrivenPropertyChecks 
           }
       }
 
+      "must ask for the sole trader's name after the UTR" in {
+        val answers = emptyUserAnswers.withPage(ReporterTypePage, Sole)
+        navigator.nextPage(WhatIsYourUTRPage, NormalMode, answers) mustBe WhatIsYourNameController.onPageLoad(NormalMode)
+      }
+
+      "must ask for the business name for a limited company after the UTR" in {
+        val answers = emptyUserAnswers.withPage(ReporterTypePage, LimitedCompany)
+        navigator.nextPage(WhatIsYourUTRPage, NormalMode, answers) mustBe BusinessNameController.onPageLoad(NormalMode)
+      }
+
+      "must confirm the business after WhatIsYourNamePage" in {
+        navigator.nextPage(WhatIsYourNamePage, NormalMode, emptyUserAnswers) mustBe IsThisYourBusinessController.onPageLoad(NormalMode)
+      }
+
+      "must confirm the business after BusinessNamePage" in {
+        navigator.nextPage(BusinessNamePage, NormalMode, emptyUserAnswers) mustBe IsThisYourBusinessController.onPageLoad(NormalMode)
+      }
+
+      "must continue the Sole contact journey after a non-UK business address even with saved contact details" in {
+        val answers = emptyUserAnswers
+          .withPage(ReporterTypePage, Sole)
+          .withPage(IndContactEmailPage, "sole@example.com")
+        navigator.nextPage(NonUKBusinessAddressWithoutIDPage, NormalMode, answers) mustBe IndContactEmailController.onPageLoad(NormalMode)
+      }
+
+      "must continue the LimitedCompany contact journey after a non-UK business address even with saved contact details" in {
+        val answers = emptyUserAnswers
+          .withPage(ReporterTypePage, LimitedCompany)
+          .withPage(ContactNamePage, "Alex Smith")
+        navigator.nextPage(NonUKBusinessAddressWithoutIDPage, NormalMode, answers) mustBe routes.YourContactDetailsController.onPageLoad(NormalMode)
+      }
+
+      "must recover after a non-UK business address when the reporter type is missing" in {
+        navigator.nextPage(NonUKBusinessAddressWithoutIDPage, NormalMode, emptyUserAnswers) mustBe routes.JourneyRecoveryController.onPageLoad()
+      }
+
       "must go from BusinessNameWithoutIDPage to HaveTradingNamePage" in {
 
         navigator.nextPage(BusinessNameWithoutIDPage, NormalMode, emptyUserAnswers) mustBe HaveTradingNameController.onPageLoad(NormalMode)
@@ -257,6 +315,16 @@ class NormalRoutesNavigatorSpec extends SpecBase with TableDrivenPropertyChecks 
         navigator.nextPage(ContactPhonePage, NormalMode, emptyUserAnswers) mustBe HaveSecondContactController.onPageLoad(NormalMode)
       }
 
+      "must ask for the second contact name when adding another contact" in {
+        val answers = emptyUserAnswers.withPage(HaveSecondContactPage, true)
+        navigator.nextPage(HaveSecondContactPage, NormalMode, answers) mustBe SecondContactNameController.onPageLoad(NormalMode)
+      }
+
+      "must go to Check Your Answers when no second contact is needed" in {
+        val answers = emptyUserAnswers.withPage(HaveSecondContactPage, false)
+        navigator.nextPage(HaveSecondContactPage, NormalMode, answers) mustBe routes.CheckYourAnswersController.onPageLoad()
+      }
+
       "must go from SecondContactNamePage to SecondContactEmailPage" in {
 
         val userAnswers = emptyUserAnswers.set(SecondContactNamePage, "value").success.value
@@ -285,6 +353,27 @@ class NormalRoutesNavigatorSpec extends SpecBase with TableDrivenPropertyChecks 
         val userAnswers = emptyUserAnswers.set(SecondContactPhonePage, "123456789").success.value
         navigator.nextPage(SecondContactPhonePage, NormalMode, userAnswers) mustBe routes.CheckYourAnswersController.onPageLoad()
       }
+      "must ask for the individual contact email after RegistrationInfoPage" in {
+        navigator.nextPage(RegistrationInfoPage, NormalMode, emptyUserAnswers) mustBe IndContactEmailController.onPageLoad(NormalMode)
+      }
+
+      "must ask for the individual contact email after IndUKAddressWithoutIdPage" in {
+        navigator.nextPage(IndUKAddressWithoutIdPage, NormalMode, emptyUserAnswers) mustBe IndContactEmailController.onPageLoad(NormalMode)
+      }
+
+      "must continue from IndividualEmailPage to IndividualHavePhone" in {
+        navigator.nextPage(IndividualEmailPage, NormalMode, emptyUserAnswers) mustBe changeRoutes.IndividualHavePhoneController.onPageLoad(NormalMode)
+      }
+
+      "must continue from IndividualHavePhonePage to IndividualPhone" in {
+        val answers = emptyUserAnswers.withPage(IndividualHavePhonePage, true)
+        navigator.nextPage(IndividualHavePhonePage, NormalMode, answers) mustBe changeRoutes.IndividualPhoneController.onPageLoad(NormalMode)
+      }
+
+      "must continue from IndividualPhonePage to ChangeIndividualContactDetails" in {
+        navigator.nextPage(IndividualPhonePage, NormalMode, emptyUserAnswers) mustBe changeRoutes.ChangeIndividualContactDetailsController.onPageLoad()
+      }
+
       "must go from IndContactEmailPage to IndContactHavePhonePage" in {
 
         val userAnswers = emptyUserAnswers.set(IndContactEmailPage, "test@email").success.value
@@ -362,7 +451,7 @@ class NormalRoutesNavigatorSpec extends SpecBase with TableDrivenPropertyChecks 
 
         forAll(orgReporters) {
           orgReporter =>
-            s"to DifferentBusinessPage when Yes is selected for an auto-matched $orgReporter reporter type" in {
+            s"to DifferentBusinessPage when No is selected for an auto-matched $orgReporter reporter type" in {
               ScalaCheckPropertyChecks.forAll(arbitrary[UserAnswers]) {
                 answers =>
                   val updatedAnswers =
@@ -514,6 +603,15 @@ class NormalRoutesNavigatorSpec extends SpecBase with TableDrivenPropertyChecks 
         navigator
           .nextPage(IndNonUKAddressWithoutIdPage, NormalMode, emptyUserAnswers)
           .mustBe(controllers.individual.routes.IndContactEmailController.onPageLoad(NormalMode))
+      }
+
+      "must go to address selection when no addresses were returned" in {
+        val answers = emptyUserAnswers.withPage(AddressLookupPage, Seq.empty[AddressLookup])
+        navigator.nextPage(IndWhatIsYourPostcodePage, NormalMode, answers) mustBe IndSelectAddressController.onPageLoad(NormalMode)
+      }
+
+      "must go to address selection when no lookup result is stored" in {
+        navigator.nextPage(IndWhatIsYourPostcodePage, NormalMode, emptyUserAnswers) mustBe IndSelectAddressController.onPageLoad(NormalMode)
       }
 
       "must go from IndWhatIsYourPostcodePage to IndIsThisYourAddressPage when there is only one matching address" in {

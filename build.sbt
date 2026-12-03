@@ -8,7 +8,7 @@ import scala.collection.Seq
 
 lazy val appName: String = "crs-fatca-registration-frontend"
 ThisBuild / majorVersion := 0
-ThisBuild / scalaVersion := "3.3.5"
+ThisBuild / scalaVersion := "3.3.9"
 
 Global / excludeLintKeys += update / evictionWarningOptions
 
