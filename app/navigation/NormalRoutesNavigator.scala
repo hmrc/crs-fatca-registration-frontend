@@ -18,9 +18,10 @@ package navigation
 
 import controllers.routes
 import models.ReporterType.{Individual, Sole}
-import models._
-import pages._
-import pages.changeContactDetails._
+import models.*
+import pages.*
+import pages.changeContactDetails.*
+import pages.provideContactDetails.ReviewContactDetailsPage
 import play.api.Logging
 import play.api.libs.json.Reads
 import play.api.mvc.Call
@@ -141,6 +142,7 @@ trait NormalRoutesNavigator extends Logging {
           controllers.routes.CheckYourAnswersController.onPageLoad()
         )
 
+    case ReviewContactDetailsPage   => reviewContactDetailsNavigation
     case _ => _ => routes.IndexController.onPageLoad
   }
 
@@ -252,4 +254,14 @@ trait NormalRoutesNavigator extends Logging {
     }
   }
 
+  private def reviewContactDetailsNavigation(ua: UserAnswers): Call = {
+    ua.get(ReviewContactDetailsPage) match {
+      case Some(ReviewContactDetailsPageWrapper(true, _)) =>
+        //TODO [DAC6-4614] Navigate to /provide-contact/have-second-contact page
+        controllers.routes.PageUnavailableController.onPageLoad()
+      case Some(ReviewContactDetailsPageWrapper(false, _)) =>
+        controllers.provideContactDetails.routes.PrimaryContactNameController.onPageLoad(NormalMode)
+      case None => controllers.routes.JourneyRecoveryController.onPageLoad()
+    }
+  }
 }

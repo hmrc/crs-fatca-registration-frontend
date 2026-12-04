@@ -697,3 +697,11 @@ pageUnavailable.title = This page is no longer available
 pageUnavailable.heading = This page is no longer available
 pageUnavailable.link.text = Back to manage your CRS and FATCA reports
 
+contactDetailsNeeded.title = We need the latest contact details for your organisation
+contactDetailsNeeded.heading = We need the latest contact details for your organisation
+contactDetailsNeeded.p1 = You must provide the latest contact details for one or two contacts in your organisation. These contacts must be able to answer questions about any reports you send.
+
+reviewContactDetails.title = Are these the right contact details for your organisation?
+reviewContactDetails.heading = Are these the right contact details for your organisation?
+reviewContactDetails.error.required = Select yes if these are the right contact details for your organisation
+

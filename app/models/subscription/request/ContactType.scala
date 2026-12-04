@@ -51,6 +51,15 @@ object ContactType {
 
 }
 
+extension (contact: ContactType) {
+  def fullName: String = {
+    contact match {
+      case IndividualDetails(firstName, lastName) => s"$firstName $lastName"
+      case OrganisationDetails(name) => name
+    }
+  }
+}
+
 case class OrganisationDetails(name: String) extends ContactType
 
 object OrganisationDetails {

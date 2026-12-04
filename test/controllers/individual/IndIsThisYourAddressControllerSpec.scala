@@ -153,6 +153,25 @@ class IndIsThisYourAddressControllerSpec extends SpecBase with MockitoSugar {
       }
     }
 
+    "must redirect to Journey Recovery for a GET if data is found but no addresses exist" in {
+
+      val userAnswers = emptyUserAnswers
+        .withPage(AddressLookupPage, Seq.empty)
+
+      val application = applicationBuilder(userAnswers = Some(userAnswers)).build()
+
+      running(application) {
+        val request = FakeRequest(GET, isThisYourAddressRoute)
+
+        val result = route(application, request).value
+
+        val view = application.injector.instanceOf[IndIsThisYourAddressView]
+
+        status(result) mustEqual SEE_OTHER
+        redirectLocation(result).value mustEqual routes.JourneyRecoveryController.onPageLoad().url
+      }
+    }
+
     "must redirect to Journey Recovery for a GET if no existing data is found" in {
 
       val application = applicationBuilder(userAnswers = None).build()

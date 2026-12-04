@@ -16,12 +16,13 @@
 
 package controllers.individual
 
-import controllers.actions._
+import controllers.actions.*
 import forms.IndIsThisYourAddressFormProvider
 import models.Mode
 import navigation.Navigator
 import pages.{AddressLookupPage, IndSelectAddressPage, IndSelectedAddressLookupPage, IsThisYourAddressPage}
 import play.api.Logging
+import play.api.data.Form
 import play.api.i18n.{I18nSupport, MessagesApi}
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
 import repositories.SessionRepository
@@ -46,18 +47,15 @@ class IndIsThisYourAddressController @Inject() (
     with I18nSupport
     with Logging {
 
-  val form = formProvider()
+  private val form: Form[Boolean] = formProvider()
 
   def onPageLoad(mode: Mode): Action[AnyContent] = standardActionSets.identifiedUserWithData() {
     implicit request =>
-      val preparedForm = request.userAnswers.get(IsThisYourAddressPage) match {
-        case None        => form
-        case Some(value) => form.fill(value)
-      }
+      val preparedForm = request.userAnswers.get(IsThisYourAddressPage).fold(form)(form.fill)
 
-      request.userAnswers.get(AddressLookupPage) match {
-        case Some(value) => Ok(view(preparedForm, value.head, mode))
-        case None        => InternalServerError(errorView())
+      request.userAnswers.get(AddressLookupPage).fold(InternalServerError(errorView())) {
+        case head :: _ => Ok(view(preparedForm, head, mode))
+        case _         => InternalServerError(errorView())
       }
   }
 
