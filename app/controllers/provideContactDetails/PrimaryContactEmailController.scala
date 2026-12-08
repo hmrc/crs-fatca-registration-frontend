@@ -20,7 +20,6 @@ import controllers.actions.*
 import forms.ContactEmailFormProvider
 import models.{Mode, UserAnswers}
 import navigation.Navigator
-import pages.ContactEmailPage
 import pages.provideContactDetails.{PrimaryContactEmailPage, PrimaryContactNamePage}
 import play.api.data.Form
 import play.api.i18n.{I18nSupport, Messages, MessagesApi}
@@ -46,7 +45,7 @@ class PrimaryContactEmailController @Inject() (
 
   val form: Form[String] = formProvider()
 
-  def onPageLoad(mode: Mode): Action[AnyContent] = (standardActionSets.identifiedUserWithData()) async {
+  def onPageLoad(mode: Mode): Action[AnyContent] = standardActionSets.subscriptionIdWithChangeDetailsRetrievalForOrgOrAgent() async {
     implicit request =>
       val preparedForm = request.userAnswers.get(PrimaryContactEmailPage).fold(form)(form.fill)
 
@@ -54,7 +53,7 @@ class PrimaryContactEmailController @Inject() (
       Future.successful(Ok(view(preparedForm, mode, contactName)))
   }
 
-  def onSubmit(mode: Mode): Action[AnyContent] = standardActionSets.identifiedUserWithData().async {
+  def onSubmit(mode: Mode): Action[AnyContent] = standardActionSets.subscriptionIdWithChangeDetailsRetrievalForOrgOrAgent().async {
     implicit request =>
       lazy val contactName = getContactName(request.userAnswers)
       form
@@ -63,9 +62,9 @@ class PrimaryContactEmailController @Inject() (
           formWithErrors => Future.successful(BadRequest(view(formWithErrors, mode, contactName))),
           value =>
             for {
-              updatedAnswers <- Future.fromTry(request.userAnswers.set(ContactEmailPage, value))
+              updatedAnswers <- Future.fromTry(request.userAnswers.set(PrimaryContactEmailPage, value))
               _              <- sessionRepository.set(updatedAnswers)
-            } yield Redirect(navigator.nextPage(ContactEmailPage, mode, updatedAnswers))
+            } yield Redirect(navigator.nextPage(PrimaryContactEmailPage, mode, updatedAnswers))
         )
   }
 

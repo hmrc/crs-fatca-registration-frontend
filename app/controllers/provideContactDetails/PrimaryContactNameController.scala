@@ -44,14 +44,14 @@ class PrimaryContactNameController @Inject() (
 
   private val form = formProvider()
 
-  def onPageLoad(mode: Mode): Action[AnyContent] = (standardActionSets.identifiedUserWithData()) async {
+  def onPageLoad(mode: Mode): Action[AnyContent] = standardActionSets.subscriptionIdWithChangeDetailsRetrievalForOrgOrAgent() async {
     implicit request =>
       val preparedForm = request.userAnswers.get(PrimaryContactNamePage).fold(form)(form.fill)
 
       Future.successful(Ok(view(preparedForm, mode)))
   }
 
-  def onSubmit(mode: Mode): Action[AnyContent] = standardActionSets.identifiedUserWithData().async {
+  def onSubmit(mode: Mode): Action[AnyContent] = standardActionSets.subscriptionIdWithChangeDetailsRetrievalForOrgOrAgent().async {
     implicit request =>
       form
         .bindFromRequest()

@@ -17,23 +17,27 @@
 package controllers.provideContactDetails
 
 import base.SpecBase
+import controllers.actions.{FakeSubscriptionIdRetrievalAction, SubscriptionIdRetrievalAction}
 import forms.ContactHavePhoneFormProvider
+import generators.ModelGenerators
+import helpers.JsonFixtures.subscriptionId
 import models.NormalMode
+import models.subscription.response.OrganisationRegistrationType
 import navigation.{FakeNavigator, Navigator}
 import org.mockito.ArgumentMatchers.{any, eq as eqTo}
 import org.mockito.Mockito.verify
 import org.mockito.MockitoSugar.{reset, times, when}
-import org.scalatestplus.mockito.MockitoSugar
 import pages.provideContactDetails.PrimaryContactHavePhonePage
 import play.api.http.Status.{BAD_REQUEST, OK, SEE_OTHER}
 import play.api.inject.bind
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
+import uk.gov.hmrc.auth.core.AffinityGroup
 import views.html.provideContactDetails.PrimaryContactHavePhoneView
 
 import scala.concurrent.Future
 
-class PrimaryContactHavePhoneControllerSpec extends SpecBase with MockitoSugar {
+class PrimaryContactHavePhoneControllerSpec extends SpecBase with ModelGenerators {
 
   private val formProvider = new ContactHavePhoneFormProvider()
   private val form         = formProvider()
@@ -46,12 +50,19 @@ class PrimaryContactHavePhoneControllerSpec extends SpecBase with MockitoSugar {
     super.beforeEach()
   }
 
+  private val mockSubscriptionIdRetrievalAction = mock[SubscriptionIdRetrievalAction]
+
+  when(mockSubscriptionIdRetrievalAction.apply(Some(OrganisationRegistrationType)))
+    .thenReturn(new FakeSubscriptionIdRetrievalAction(subscriptionId, injectedParsers, AffinityGroup.Organisation))
+
   "PrimaryContactHavePhone Controller" - {
 
     "must return OK and the correct view for a GET" in {
       when(mockSessionRepository.get(any())).thenReturn(Future.successful(Some(emptyUserAnswers)))
 
-      val application = applicationBuilder(userAnswers = Some(emptyUserAnswers)).build()
+      val application = applicationBuilder(userAnswers = Some(emptyUserAnswers)).overrides(
+        bind[SubscriptionIdRetrievalAction].toInstance(mockSubscriptionIdRetrievalAction)
+      ).build()
 
       running(application) {
         val request = FakeRequest(GET, primaryContactHavePhoneRoute)
@@ -68,7 +79,9 @@ class PrimaryContactHavePhoneControllerSpec extends SpecBase with MockitoSugar {
       val userAnswers = emptyUserAnswers.withPage(PrimaryContactHavePhonePage, true)
       when(mockSessionRepository.get(any())).thenReturn(Future.successful(Some(userAnswers)))
 
-      val application = applicationBuilder(userAnswers = Some(userAnswers)).build()
+      val application = applicationBuilder(userAnswers = Some(userAnswers)).overrides(
+        bind[SubscriptionIdRetrievalAction].toInstance(mockSubscriptionIdRetrievalAction)
+      ).build()
 
       running(application) {
         val request = FakeRequest(GET, primaryContactHavePhoneRoute)
@@ -86,8 +99,10 @@ class PrimaryContactHavePhoneControllerSpec extends SpecBase with MockitoSugar {
       when(mockSessionRepository.set(any())).thenReturn(Future.successful(true))
 
       val application = applicationBuilder(userAnswers = Some(emptyUserAnswers))
-        .overrides(bind[Navigator].toInstance(new FakeNavigator(onwardRoute)))
-        .build()
+        .overrides(
+          bind[Navigator].toInstance(new FakeNavigator(onwardRoute)),
+          bind[SubscriptionIdRetrievalAction].toInstance(mockSubscriptionIdRetrievalAction)
+        ).build()
 
       running(application) {
         val request = FakeRequest(POST, primaryContactHavePhoneRoute)
@@ -106,7 +121,9 @@ class PrimaryContactHavePhoneControllerSpec extends SpecBase with MockitoSugar {
     "must return a Bad Request and errors when invalid data is submitted" in {
       when(mockSessionRepository.get(any())).thenReturn(Future.successful(Some(emptyUserAnswers)))
 
-      val application = applicationBuilder(userAnswers = Some(emptyUserAnswers)).build()
+      val application = applicationBuilder(userAnswers = Some(emptyUserAnswers)).overrides(
+        bind[SubscriptionIdRetrievalAction].toInstance(mockSubscriptionIdRetrievalAction)
+      ).build()
 
       running(application) {
         val request   = FakeRequest(POST, primaryContactHavePhoneRoute).withFormUrlEncodedBody(("value", ""))

@@ -17,19 +17,22 @@
 package controllers.provideContactDetails
 
 import base.SpecBase
+import controllers.actions.{FakeSubscriptionIdRetrievalAction, SubscriptionIdRetrievalAction}
 import forms.ContactPhoneFormProvider
+import helpers.JsonFixtures.subscriptionId
 import models.NormalMode
+import models.subscription.response.OrganisationRegistrationType
 import navigation.{FakeNavigator, Navigator}
 import org.mockito.ArgumentMatchers.{any, eq as eqTo}
 import org.mockito.Mockito.verify
 import org.mockito.MockitoSugar.{reset, times, when}
 import org.scalatestplus.mockito.MockitoSugar
-import pages.ContactPhonePage
 import pages.provideContactDetails.{PrimaryContactNamePage, PrimaryContactPhonePage}
 import play.api.http.Status.{BAD_REQUEST, OK, SEE_OTHER}
 import play.api.inject.bind
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
+import uk.gov.hmrc.auth.core.AffinityGroup
 import views.html.provideContactDetails.PrimaryContactPhoneView
 
 import scala.concurrent.Future
@@ -50,13 +53,20 @@ class PrimaryContactPhoneControllerSpec extends SpecBase with MockitoSugar {
     super.beforeEach()
   }
 
+  private val mockSubscriptionIdRetrievalAction = mock[SubscriptionIdRetrievalAction]
+
+  when(mockSubscriptionIdRetrievalAction.apply(Some(OrganisationRegistrationType)))
+    .thenReturn(new FakeSubscriptionIdRetrievalAction(subscriptionId, injectedParsers, AffinityGroup.Organisation))
+
   "PrimaryContactPhone Controller" - {
 
     "must return OK and the correct view for a GET with contact name from userAnswers" in {
       val userAnswers = emptyUserAnswers.withPage(PrimaryContactNamePage, contactName)
       when(mockSessionRepository.get(any())).thenReturn(Future.successful(Some(userAnswers)))
 
-      val application = applicationBuilder(userAnswers = Some(userAnswers)).build()
+      val application = applicationBuilder(userAnswers = Some(userAnswers)).overrides(
+        bind[SubscriptionIdRetrievalAction].toInstance(mockSubscriptionIdRetrievalAction)
+      ).build()
 
       running(application) {
         val request = FakeRequest(GET, primaryContactPhoneRoute)
@@ -72,7 +82,9 @@ class PrimaryContactPhoneControllerSpec extends SpecBase with MockitoSugar {
     "must return OK and fall back to default contact name when PrimaryContactNamePage is empty" in {
       when(mockSessionRepository.get(any())).thenReturn(Future.successful(Some(emptyUserAnswers)))
 
-      val application = applicationBuilder(userAnswers = Some(emptyUserAnswers)).build()
+      val application = applicationBuilder(userAnswers = Some(emptyUserAnswers)).overrides(
+        bind[SubscriptionIdRetrievalAction].toInstance(mockSubscriptionIdRetrievalAction)
+      ).build()
 
       running(application) {
         val request     = FakeRequest(GET, primaryContactPhoneRoute)
@@ -93,7 +105,9 @@ class PrimaryContactPhoneControllerSpec extends SpecBase with MockitoSugar {
 
       when(mockSessionRepository.get(any())).thenReturn(Future.successful(Some(userAnswers)))
 
-      val application = applicationBuilder(userAnswers = Some(userAnswers)).build()
+      val application = applicationBuilder(userAnswers = Some(userAnswers)).overrides(
+        bind[SubscriptionIdRetrievalAction].toInstance(mockSubscriptionIdRetrievalAction)
+      ).build()
 
       running(application) {
         val request = FakeRequest(GET, primaryContactPhoneRoute)
@@ -107,19 +121,21 @@ class PrimaryContactPhoneControllerSpec extends SpecBase with MockitoSugar {
     }
 
     "must redirect to the next page when valid data is submitted" in {
-      val userAnswers = emptyUserAnswers.withPage(PrimaryContactNamePage, contactName)
+      val userAnswers = emptyUserAnswers
       when(mockSessionRepository.get(any())).thenReturn(Future.successful(Some(userAnswers)))
       when(mockSessionRepository.set(any())).thenReturn(Future.successful(true))
 
       val application = applicationBuilder(userAnswers = Some(userAnswers))
-        .overrides(bind[Navigator].toInstance(new FakeNavigator(onwardRoute)))
-        .build()
+        .overrides(
+          bind[Navigator].toInstance(new FakeNavigator(onwardRoute)),
+          bind[SubscriptionIdRetrievalAction].toInstance(mockSubscriptionIdRetrievalAction)
+        ).build()
 
       running(application) {
         val request = FakeRequest(POST, primaryContactPhoneRoute)
           .withFormUrlEncodedBody(("value", validPhone))
 
-        val expectedUserAnswers = userAnswers.withPage(ContactPhonePage, validPhone)
+        val expectedUserAnswers = userAnswers.withPage(PrimaryContactPhonePage, validPhone)
 
         val result = route(application, request).value
 
@@ -133,7 +149,9 @@ class PrimaryContactPhoneControllerSpec extends SpecBase with MockitoSugar {
       val userAnswers = emptyUserAnswers.withPage(PrimaryContactNamePage, contactName)
       when(mockSessionRepository.get(any())).thenReturn(Future.successful(Some(userAnswers)))
 
-      val application = applicationBuilder(userAnswers = Some(userAnswers)).build()
+      val application = applicationBuilder(userAnswers = Some(userAnswers)).overrides(
+        bind[SubscriptionIdRetrievalAction].toInstance(mockSubscriptionIdRetrievalAction)
+      ).build()
 
       running(application) {
         val request   = FakeRequest(POST, primaryContactPhoneRoute).withFormUrlEncodedBody(("value", ""))

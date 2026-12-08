@@ -39,7 +39,7 @@ import play.api.http.Status.{INTERNAL_SERVER_ERROR, OK, SEE_OTHER}
 import play.api.inject.bind
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
-import services.{AuditService, SubscriptionService}
+import services.{AuditService, SubscriptionService, SuccessfulContactDetailsUpdate}
 import uk.gov.hmrc.auth.core.AffinityGroup
 import uk.gov.hmrc.http.HeaderCarrier
 import views.html.ThereIsAProblemView
@@ -188,7 +188,7 @@ class ChangeIndividualContactDetailsControllerSpec extends SpecBase with Mockito
 
         val original = mock[DisplaySubscriptionResponse]
         val updated  = mock[UpdateSubscriptionRequest]
-        val update   = mockSubscriptionService.SuccessfulContactDetailsUpdate(original, updated)
+        val update   = SuccessfulContactDetailsUpdate(original, updated)
 
         val auditRequest = UpdateContactDetailsAuditRequest(
           fatcaId = subscriptionId.value,

@@ -707,3 +707,6 @@ reviewContactDetails.error.required = Select yes if these are the right contact 
 
 provideContactHavePhone.title = Can we contact by phone?
 provideContactHavePhone.heading = Can we contact by phone?
+
+provideContactPhone.title = What is the phone number for first contact?
+provideContactPhone.heading = What is the phone number for {0}?

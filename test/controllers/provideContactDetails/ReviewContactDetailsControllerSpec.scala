@@ -49,7 +49,6 @@ class ReviewContactDetailsControllerSpec extends SpecBase with MockitoSugar with
 
   private val mockSubscriptionService           = mock[SubscriptionService]
   private val mockSubscriptionIdRetrievalAction = mock[SubscriptionIdRetrievalAction]
-  // private val mockStandardActionSets = mock[StandardActionSets]
 
   private lazy val reviewContactDetailsRoute =
     controllers.provideContactDetails.routes.ReviewContactDetailsController.onPageLoad(NormalMode).url
@@ -70,8 +69,6 @@ class ReviewContactDetailsControllerSpec extends SpecBase with MockitoSugar with
         when(mockSessionRepository.get(any())).thenReturn(Future.successful(Some(emptyUserAnswers)))
         when(mockSubscriptionService.getSubscription(eqTo(subscriptionId))(any[HeaderCarrier](), any[ExecutionContext]()))
           .thenReturn(Future.successful(Some(subscriptionResponse)))
-
-        // when(mockStandardActionSets.subscriptionIdWithChangeDetailsRetrievalForOrgOrAgent()).thenReturn()
 
         val application = applicationBuilder(userAnswers = Some(emptyUserAnswers))
           .overrides(

@@ -248,9 +248,6 @@ class SubscriptionService @Inject() (val subscriptionConnector: SubscriptionConn
         Future.successful(None)
     }
 
-  case class SuccessfulContactDetailsUpdate(
-    original: DisplaySubscriptionResponse,
-    updated: UpdateSubscriptionRequest
-  )
-
 }
+
+case class SuccessfulContactDetailsUpdate(original: DisplaySubscriptionResponse, updated: UpdateSubscriptionRequest)

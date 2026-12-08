@@ -32,7 +32,7 @@ class ContactDetailsNeededController @Inject() (
   view: ContactDetailsNeededView
 ) extends FrontendBaseController with I18nSupport {
 
-  def onPageLoad(mode: Mode): Action[AnyContent] = standardActionSets.identifiedUserWithData() {
+  def onPageLoad(mode: Mode): Action[AnyContent] = standardActionSets.subscriptionIdWithChangeDetailsRetrievalForOrgOrAgent() {
     implicit request =>
       Ok(view(routes.ReviewContactDetailsController.onPageLoad(mode).url))
   }

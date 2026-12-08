@@ -10,10 +10,10 @@ GET         /language/:lang                                                     
 
 GET         /refresh-session                                                     controllers.KeepAliveController.keepAlive
 
-GET         /register/problem/page-unavailable                                 controllers.JourneyRecoveryController.onPageLoad()
+GET         /register/problem/page-unavailable                                   controllers.JourneyRecoveryController.onPageLoad()
 
-GET         /register/check-answers                                         controllers.CheckYourAnswersController.onPageLoad()
-POST        /register/check-answers                                         controllers.CheckYourAnswersController.onSubmit()
+GET         /register/check-answers                                              controllers.CheckYourAnswersController.onPageLoad()
+POST        /register/check-answers                                              controllers.CheckYourAnswersController.onSubmit()
 
 GET         /register/problem/sole-trader-not-identified                         controllers.SoleTraderNotIdentifiedController.onPageLoad
 

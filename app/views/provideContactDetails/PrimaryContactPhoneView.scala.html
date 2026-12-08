@@ -26,7 +26,7 @@
 
 @(form: Form[_], contactName: String, mode: Mode)(implicit request: Request[_], messages: Messages)
 
-@layout(pageTitle = title(form, messages("contactPhone.title"))) {
+@layout(pageTitle = title(form, messages("provideContactPhone.title"))) {
 
     @formHelper(action = controllers.provideContactDetails.routes.PrimaryContactPhoneController.onSubmit(mode)) {
 
@@ -37,7 +37,7 @@
         @govukInput(
             InputViewModel(
                 field = form("value"),
-                label = LabelViewModel(messages("contactPhone.heading", contactName)).asPageHeading()
+                label = LabelViewModel(messages("provideContactPhone.heading", contactName)).asPageHeading()
             ).withHint(HintViewModel(HtmlContent(Html(messages("contactPhone.hint")))))
             .withWidth(Fixed20)
             .asTelephone()

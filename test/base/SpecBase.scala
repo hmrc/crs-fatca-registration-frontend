@@ -17,11 +17,11 @@
 package base
 
 import connectors.AddressLookupConnector
-import controllers.actions._
+import controllers.actions.*
 import helpers.JsonFixtures.UserAnswersId
 import models.{Address, Country, UUIDGen, UUIDGenImpl, UserAnswers}
 import org.mockito.MockitoSugar.when
-import org.scalatest._
+import org.scalatest.*
 import org.scalatest.concurrent.{IntegrationPatience, ScalaFutures}
 import org.scalatest.freespec.AnyFreeSpec
 import org.scalatest.matchers.must.Matchers
