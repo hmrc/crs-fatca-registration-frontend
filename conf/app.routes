@@ -301,3 +301,35 @@ POST        /change-contact/organisation/details                                
 
 GET         /change-contact/individual/details                                   controllers.changeContactDetails.ChangeIndividualContactDetailsController.onPageLoad()
 POST        /change-contact/individual/details                                   controllers.changeContactDetails.ChangeIndividualContactDetailsController.onSubmit()
+
+GET         /provide-contact/contact-details-needed                              controllers.provideContactDetails.ContactDetailsNeededController.onPageLoad(mode: Mode = NormalMode)
+
+GET         /provide-contact/review-contact-details                              controllers.provideContactDetails.ReviewContactDetailsController.onPageLoad(mode: Mode = NormalMode)
+POST        /provide-contact/review-contact-details                              controllers.provideContactDetails.ReviewContactDetailsController.onSubmit(mode: Mode = NormalMode)
+
+GET         /provide-contact/change-review-contact-details                       controllers.provideContactDetails.ReviewContactDetailsController.onPageLoad(mode: Mode = CheckMode)
+POST        /provide-contact/change-contact-details                              controllers.provideContactDetails.ReviewContactDetailsController.onSubmit(mode: Mode = CheckMode)
+
+GET         /provide-contact/name                                                controllers.provideContactDetails.PrimaryContactNameController.onPageLoad(mode: Mode = NormalMode)
+POST        /provide-contact/name                                                controllers.provideContactDetails.PrimaryContactNameController.onSubmit(mode: Mode = NormalMode)
+
+GET         /provide-contact/change-name                                         controllers.provideContactDetails.PrimaryContactNameController.onPageLoad(mode: Mode = CheckMode)
+POST        /provide-contact/change-name                                         controllers.provideContactDetails.PrimaryContactNameController.onSubmit(mode: Mode = CheckMode)
+
+GET         /provide-contact/email                                                controllers.provideContactDetails.PrimaryContactEmailController.onPageLoad(mode: Mode = NormalMode)
+POST        /provide-contact/email                                                controllers.provideContactDetails.PrimaryContactEmailController.onSubmit(mode: Mode = NormalMode)
+
+GET         /provide-contact/change-email                                         controllers.provideContactDetails.PrimaryContactEmailController.onPageLoad(mode: Mode = CheckMode)
+POST        /provide-contact/change-email                                         controllers.provideContactDetails.PrimaryContactEmailController.onSubmit(mode: Mode = CheckMode)
+
+GET         /provide-contact/have-phone                                                 controllers.provideContactDetails.PrimaryContactHavePhoneController.onPageLoad(mode: Mode = NormalMode)
+POST        /provide-contact/have-phone                                                 controllers.provideContactDetails.PrimaryContactHavePhoneController.onSubmit(mode: Mode = NormalMode)
+
+GET         /provide-contact/change-have-phone                                          controllers.provideContactDetails.PrimaryContactHavePhoneController.onPageLoad(mode: Mode = CheckMode)
+POST        /provide-contact/change-have-phone                                          controllers.provideContactDetails.PrimaryContactHavePhoneController.onSubmit(mode: Mode = CheckMode)
+
+GET         /provide-contact/phone                                                 controllers.provideContactDetails.PrimaryContactPhoneController.onPageLoad(mode: Mode = NormalMode)
+POST        /provide-contact/phone                                                 controllers.provideContactDetails.PrimaryContactPhoneController.onSubmit(mode: Mode = NormalMode)
+
+GET         /provide-contact/change-phone                                          controllers.provideContactDetails.PrimaryContactPhoneController.onPageLoad(mode: Mode = CheckMode)
+POST        /provide-contact/change-phone                                          controllers.provideContactDetails.PrimaryContactPhoneController.onSubmit(mode: Mode = CheckMode)
