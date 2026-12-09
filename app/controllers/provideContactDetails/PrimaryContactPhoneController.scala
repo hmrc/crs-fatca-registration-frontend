@@ -18,11 +18,11 @@ package controllers.provideContactDetails
 
 import controllers.actions.*
 import forms.ContactPhoneFormProvider
-import models.{Mode, UserAnswers}
+import models.Mode
 import navigation.Navigator
-import pages.provideContactDetails.{PrimaryContactNamePage, PrimaryContactPhonePage}
+import pages.provideContactDetails.PrimaryContactPhonePage
 import play.api.data.Form
-import play.api.i18n.{I18nSupport, Messages, MessagesApi}
+import play.api.i18n.{I18nSupport, MessagesApi}
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
 import repositories.SessionRepository
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
@@ -41,7 +41,7 @@ class PrimaryContactPhoneController @Inject() (
   view: PrimaryContactPhoneView
 )(implicit ec: ExecutionContext)
     extends FrontendBaseController
-    with I18nSupport {
+    with I18nSupport with ProvideContactDetailsHelper {
 
   val form: Form[String] = formProvider()
 
@@ -67,10 +67,5 @@ class PrimaryContactPhoneController @Inject() (
             } yield Redirect(navigator.nextPage(PrimaryContactPhonePage, mode, updatedAnswers))
         )
   }
-
-  def getFirstContactName(userAnswers: UserAnswers)(implicit messages: Messages): String =
-    userAnswers
-      .get(PrimaryContactNamePage)
-      .fold(messages("default.firstContact.name"))(identity)
 
 }

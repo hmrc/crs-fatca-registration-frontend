@@ -18,11 +18,11 @@ package controllers.provideContactDetails
 
 import controllers.actions.*
 import forms.ContactEmailFormProvider
-import models.{Mode, UserAnswers}
+import models.Mode
 import navigation.Navigator
-import pages.provideContactDetails.{PrimaryContactEmailPage, PrimaryContactNamePage}
+import pages.provideContactDetails.PrimaryContactEmailPage
 import play.api.data.Form
-import play.api.i18n.{I18nSupport, Messages, MessagesApi}
+import play.api.i18n.{I18nSupport, MessagesApi}
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
 import repositories.SessionRepository
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
@@ -41,21 +41,21 @@ class PrimaryContactEmailController @Inject() (
   view: PrimaryContactEmailView
 )(implicit ec: ExecutionContext)
     extends FrontendBaseController
-    with I18nSupport {
+    with I18nSupport with ProvideContactDetailsHelper {
 
   val form: Form[String] = formProvider()
 
-  def onPageLoad(mode: Mode): Action[AnyContent] = standardActionSets.subscriptionIdWithChangeDetailsRetrievalForOrgOrAgent() async {
+  def onPageLoad(mode: Mode): Action[AnyContent] = standardActionSets.subscriptionIdWithChangeDetailsRetrievalForOrgOrAgent() {
     implicit request =>
       val preparedForm = request.userAnswers.get(PrimaryContactEmailPage).fold(form)(form.fill)
 
-      val contactName = getContactName(request.userAnswers)
-      Future.successful(Ok(view(preparedForm, mode, contactName)))
+      val contactName = getFirstContactName(request.userAnswers)
+      Ok(view(preparedForm, mode, contactName))
   }
 
   def onSubmit(mode: Mode): Action[AnyContent] = standardActionSets.subscriptionIdWithChangeDetailsRetrievalForOrgOrAgent().async {
     implicit request =>
-      lazy val contactName = getContactName(request.userAnswers)
+      lazy val contactName = getFirstContactName(request.userAnswers)
       form
         .bindFromRequest()
         .fold(
@@ -67,11 +67,5 @@ class PrimaryContactEmailController @Inject() (
             } yield Redirect(navigator.nextPage(PrimaryContactEmailPage, mode, updatedAnswers))
         )
   }
-
-  private def getContactName(ua: UserAnswers)(implicit messages: Messages): String =
-    ua.get(PrimaryContactNamePage)
-      .getOrElse(
-        messages("default.firstContact.name")
-      )
 
 }

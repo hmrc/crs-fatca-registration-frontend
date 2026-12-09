@@ -59,7 +59,7 @@ class ReviewContactDetailsController @Inject() (
           }
           Ok(view(filledForm, contactInformation, mode))
         case None =>
-          logger.warn(s"ReviewContactDetailsController.onPageLoad: Failed to retrieve subscription for ${request.subscriptionId.value}")
+          logger.error(s"ReviewContactDetailsController.onPageLoad: Failed to retrieve subscription for ${request.subscriptionId.value}")
           InternalServerError(errorView())
       }
   }
@@ -82,7 +82,7 @@ class ReviewContactDetailsController @Inject() (
               } yield Redirect(navigator.nextPage(ReviewContactDetailsPage, mode, updatedAnswers))
           )
         case None =>
-          logger.warn(s"ReviewContactDetailsController.onSubmit: Failed to retrieve subscription for ${request.subscriptionId.value}")
+          logger.error(s"ReviewContactDetailsController.onSubmit: Failed to retrieve subscription for ${request.subscriptionId.value}")
           Future.successful(InternalServerError(errorView()))
       }
   }
