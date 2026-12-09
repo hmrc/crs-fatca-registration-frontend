@@ -18,11 +18,11 @@ package controllers.provideContactDetails
 
 import controllers.actions.*
 import forms.ContactHavePhoneFormProvider
-import models.Mode
+import models.{Mode, UserAnswers}
 import navigation.Navigator
-import pages.provideContactDetails.PrimaryContactHavePhonePage
+import pages.provideContactDetails.{PrimaryContactHavePhonePage, PrimaryContactNamePage}
 import play.api.data.Form
-import play.api.i18n.{I18nSupport, MessagesApi}
+import play.api.i18n.{I18nSupport, Messages, MessagesApi}
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
 import repositories.SessionRepository
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
@@ -48,16 +48,18 @@ class PrimaryContactHavePhoneController @Inject() (
   def onPageLoad(mode: Mode): Action[AnyContent] = standardActionSets.subscriptionIdWithChangeDetailsRetrievalForOrgOrAgent() async {
     implicit request =>
       val preparedForm = request.userAnswers.get(PrimaryContactHavePhonePage).fold(form)(form.fill)
+      val name         = getFirstContactName(request.userAnswers)
 
-      Future.successful(Ok(view(preparedForm, mode)))
+      Future.successful(Ok(view(preparedForm, name, mode)))
   }
 
   def onSubmit(mode: Mode): Action[AnyContent] = standardActionSets.subscriptionIdWithChangeDetailsRetrievalForOrgOrAgent().async {
     implicit request =>
+      lazy val name = getFirstContactName(request.userAnswers)
       form
         .bindFromRequest()
         .fold(
-          formWithErrors => Future.successful(BadRequest(view(formWithErrors, mode))),
+          formWithErrors => Future.successful(BadRequest(view(formWithErrors, name, mode))),
           value =>
             for {
               updatedAnswers <- Future.fromTry(request.userAnswers.set(PrimaryContactHavePhonePage, value))
@@ -65,5 +67,10 @@ class PrimaryContactHavePhoneController @Inject() (
             } yield Redirect(navigator.nextPage(PrimaryContactHavePhonePage, mode, updatedAnswers))
         )
   }
+
+  def getFirstContactName(userAnswers: UserAnswers)(implicit messages: Messages): String =
+    userAnswers
+      .get(PrimaryContactNamePage)
+      .fold(messages("default.firstContact.name"))(identity)
 
 }

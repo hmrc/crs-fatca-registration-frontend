@@ -22,7 +22,7 @@
         govukButton: GovukButton
 )
 
-@(form: Form[_], mode: Mode)(implicit request: Request[_], messages: Messages)
+@(form: Form[_], name: String, mode: Mode)(implicit request: Request[_], messages: Messages)
 
 @layout(pageTitle = title(form, messages("provideContactHavePhone.title"))) {
 
@@ -32,14 +32,14 @@
             @govukErrorSummary(ErrorSummaryViewModel(form))
         }
 
-        <h1 class="govuk-heading-l">@messages("provideContactHavePhone.heading")</h1>
+        <h1 class="govuk-heading-l">@messages("provideContactHavePhone.heading", name)</h1>
 
         <p class="govuk-body">@messages("contactHavePhone.p1")</p>
 
         @govukRadios(
             RadiosViewModel.yesNo(
                 field = form("value"),
-                legend = LegendViewModel(messages("contactHavePhone.heading")).withCssClass("govuk-visually-hidden govuk-!-display-block")
+                legend = LegendViewModel(messages("provideContactHavePhone.heading", name)).withCssClass("govuk-visually-hidden govuk-!-display-block")
             )
         )
 
