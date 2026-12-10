@@ -21,13 +21,15 @@ import controllers.actions.{FakeSubscriptionIdRetrievalAction, SubscriptionIdRet
 import forms.HaveSecondContactFormProvider
 import generators.ModelGenerators
 import helpers.JsonFixtures.subscriptionId
-import models.NormalMode
-import models.subscription.response.OrganisationRegistrationType
+import models.subscription.request.fullName
+import models.{NormalMode, ReviewContactDetailsPageWrapper}
+import models.subscription.response.{DisplaySubscriptionResponse, OrganisationRegistrationType}
 import navigation.{FakeNavigator, Navigator}
 import org.mockito.ArgumentMatchers.{any, eq as eqTo}
 import org.mockito.Mockito.verify
 import org.mockito.MockitoSugar.{reset, times, when}
-import pages.provideContactDetails.{PrimaryContactNamePage, ProvideHaveSecondContactPage}
+import org.scalacheck.Arbitrary.arbitrary
+import pages.provideContactDetails.{PrimaryContactNamePage, ProvideHaveSecondContactPage, ReviewContactDetailsPage}
 import play.api.http.Status.{BAD_REQUEST, OK, SEE_OTHER}
 import play.api.inject.bind
 import play.api.test.FakeRequest
@@ -77,7 +79,95 @@ class ProvideHaveSecondContactControllerSpec extends SpecBase with ModelGenerato
       }
     }
 
-    "must return OK and fall back to default contact name when PrimaryContactNamePage is missing" in {
+    "must return OK and the correct view for a GET with contact name from Review page cache in userAnswers" in {
+      val subscriptionResponse = arbitrary[DisplaySubscriptionResponse].sample.value
+      val contactInformation   = subscriptionResponse.success.crfaSubscriptionDetails.primaryContact
+
+      val wrapper = ReviewContactDetailsPageWrapper(
+        pageAnswer = true,
+        primaryContactDetailsCache = Some(contactInformation)
+      )
+
+      val userAnswers = emptyUserAnswers.withPage(ReviewContactDetailsPage, wrapper)
+      when(mockSessionRepository.get(any())).thenReturn(Future.successful(Some(userAnswers)))
+
+      val application = applicationBuilder(userAnswers = Some(userAnswers)).overrides(
+        bind[SubscriptionIdRetrievalAction].toInstance(mockSubscriptionIdRetrievalAction)
+      ).build()
+
+      running(application) {
+        val request = FakeRequest(GET, provideHaveSecondContactRoute)
+        val view    = application.injector.instanceOf[ProvideHaveSecondContactView]
+
+        val result = route(application, request).value
+
+        status(result) mustEqual OK
+        contentAsString(result) mustEqual view(
+          form,
+          contactInformation.contactInformation.fullName,
+          NormalMode
+        )(request, messages(application)).toString
+      }
+    }
+
+    "must return OK and the manual primary contact name in view for a GET when ReviewContactDetailsPage is false but cache is present" in {
+      val subscriptionResponse = arbitrary[DisplaySubscriptionResponse].sample.value
+      val contactInformation   = subscriptionResponse.success.crfaSubscriptionDetails.primaryContact
+
+      val wrapper = ReviewContactDetailsPageWrapper(
+        pageAnswer = false,
+        primaryContactDetailsCache = Some(contactInformation)
+      )
+
+      val userAnswers = emptyUserAnswers
+        .withPage(PrimaryContactNamePage, contactName)
+        .withPage(ReviewContactDetailsPage, wrapper)
+
+      when(mockSessionRepository.get(any())).thenReturn(Future.successful(Some(userAnswers)))
+
+      val application = applicationBuilder(userAnswers = Some(userAnswers)).overrides(
+        bind[SubscriptionIdRetrievalAction].toInstance(mockSubscriptionIdRetrievalAction)
+      ).build()
+
+      running(application) {
+        val request = FakeRequest(GET, provideHaveSecondContactRoute)
+        val view    = application.injector.instanceOf[ProvideHaveSecondContactView]
+
+        val result = route(application, request).value
+
+        status(result) mustEqual OK
+        contentAsString(result) mustEqual view(form, contactName, NormalMode)(request, messages(application)).toString
+      }
+    }
+
+    "must return OK and the manual primary contact name in view for a GET when ReviewContactDetailsPage is true but cache is empty" in {
+      val wrapper = ReviewContactDetailsPageWrapper(
+        pageAnswer = true,
+        primaryContactDetailsCache = None
+      )
+
+      val userAnswers = emptyUserAnswers
+        .withPage(PrimaryContactNamePage, contactName)
+        .withPage(ReviewContactDetailsPage, wrapper)
+
+      when(mockSessionRepository.get(any())).thenReturn(Future.successful(Some(userAnswers)))
+
+      val application = applicationBuilder(userAnswers = Some(userAnswers)).overrides(
+        bind[SubscriptionIdRetrievalAction].toInstance(mockSubscriptionIdRetrievalAction)
+      ).build()
+
+      running(application) {
+        val request = FakeRequest(GET, provideHaveSecondContactRoute)
+        val view    = application.injector.instanceOf[ProvideHaveSecondContactView]
+
+        val result = route(application, request).value
+
+        status(result) mustEqual OK
+        contentAsString(result) mustEqual view(form, contactName, NormalMode)(request, messages(application)).toString
+      }
+    }
+
+    "must return OK and fall back to default contact name when PrimaryContactNamePage & ReviewContactDetailsPage cache is missing" in {
       when(mockSessionRepository.get(any())).thenReturn(Future.successful(Some(emptyUserAnswers)))
 
       val application = applicationBuilder(userAnswers = Some(emptyUserAnswers)).overrides(

@@ -19,8 +19,9 @@ package controllers.provideContactDetails
 import controllers.actions.StandardActionSets
 import forms.HaveSecondContactFormProvider
 import models.Mode
+import models.subscription.request.fullName
 import navigation.Navigator
-import pages.provideContactDetails.ProvideHaveSecondContactPage
+import pages.provideContactDetails.{ProvideHaveSecondContactPage, ReviewContactDetailsPage}
 import play.api.data.Form
 import play.api.i18n.{I18nSupport, MessagesApi}
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
@@ -49,9 +50,19 @@ class ProvideHaveSecondContactController @Inject() (
   def onPageLoad(mode: Mode): Action[AnyContent] =
     standardActionSets.subscriptionIdWithChangeDetailsRetrievalForOrgOrAgent().async {
       implicit request =>
-        val preparedForm = request.userAnswers.get(ProvideHaveSecondContactPage).fold(form)(form.fill)
+        val userAnswers  = request.userAnswers
+        val preparedForm = userAnswers.get(ProvideHaveSecondContactPage).fold(form)(form.fill)
 
-        Future.successful(Ok(view(preparedForm, getFirstContactName(request.userAnswers), mode)))
+        lazy val getManualPrimaryContactName = getFirstContactName(userAnswers)
+        val contactName = userAnswers.get(ReviewContactDetailsPage).fold(getManualPrimaryContactName)(
+          wrapper =>
+            if (wrapper.pageAnswer) {
+              wrapper.primaryContactDetailsCache.fold(getManualPrimaryContactName)(_.contactInformation.fullName)
+            } else {
+              getManualPrimaryContactName
+            }
+        )
+        Future.successful(Ok(view(preparedForm, contactName, mode)))
     }
 
   def onSubmit(mode: Mode): Action[AnyContent] =
