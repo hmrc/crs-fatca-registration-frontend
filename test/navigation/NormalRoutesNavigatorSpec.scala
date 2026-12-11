@@ -17,19 +17,20 @@
 package navigation
 
 import base.SpecBase
-import controllers.changeContactDetails.{routes => changeRoutes}
-import controllers.individual.routes._
-import controllers.organisation.routes._
+import controllers.changeContactDetails.routes as changeRoutes
+import controllers.individual.routes.*
+import controllers.organisation.routes.*
 import controllers.routes
 import generators.{Generators, UserAnswersGenerator}
-import helpers.JsonFixtures._
-import models.ReporterType.{Individual, LimitedCompany, LimitedPartnership, Partnership, Sole, UnincorporatedAssociation}
-import models._
+import helpers.JsonFixtures.*
+import models.*
+import models.ReporterType.*
 import org.scalacheck.Arbitrary.arbitrary
 import org.scalatest.prop.TableDrivenPropertyChecks
 import org.scalatestplus.scalacheck.ScalaCheckPropertyChecks
-import pages._
+import pages.*
 import pages.changeContactDetails.{IndividualEmailPage, IndividualHavePhonePage, IndividualPhonePage}
+import pages.provideContactDetails.*
 import uk.gov.hmrc.domain.Nino
 
 import java.time.{Clock, LocalDate}
@@ -682,17 +683,130 @@ class NormalRoutesNavigatorSpec extends SpecBase with TableDrivenPropertyChecks 
       }
 
       "must go from IndContactHavePhonePage to CheckYourAnswersPage when user answers No" in {
-        val userAnswers = emptyUserAnswers
-          .set(IndContactHavePhonePage, false)
-          .success
-          .value
+        val userAnswers = emptyUserAnswers.withPage(IndContactHavePhonePage, false)
 
         navigator
           .nextPage(IndContactHavePhonePage, NormalMode, userAnswers)
           .mustBe(routes.CheckYourAnswersController.onPageLoad())
       }
-    }
 
+      "ReviewContactDetailsPage" - {
+        "must navigate to PageUnavailableController when answer is true" in { // TODO [DAC6-4614] Navigate to /provide-contact/have-second-contact page
+          val userAnswers = emptyUserAnswers.withPage(
+            ReviewContactDetailsPage,
+            ReviewContactDetailsPageWrapper(true, None)
+          )
+
+          navigator
+            .nextPage(ReviewContactDetailsPage, NormalMode, userAnswers)
+            .mustBe(routes.PageUnavailableController.onPageLoad())
+        }
+
+        "must navigate to PageUnavailableController when answer is false" in {
+          val userAnswers = emptyUserAnswers.withPage(
+            ReviewContactDetailsPage,
+            ReviewContactDetailsPageWrapper(false, None)
+          )
+
+          navigator
+            .nextPage(ReviewContactDetailsPage, NormalMode, userAnswers)
+            .mustBe(controllers.provideContactDetails.routes.PrimaryContactNameController.onPageLoad(NormalMode))
+        }
+
+        "must navigate to JourneyRecoveryController when answer/page is missing" in {
+          navigator
+            .nextPage(ReviewContactDetailsPage, NormalMode, emptyUserAnswers)
+            .mustBe(routes.JourneyRecoveryController.onPageLoad())
+        }
+      }
+
+      "PrimaryContactNamePage" - {
+        "must navigate to PrimaryContactEmailController when answer is true" in {
+          val userAnswers = emptyUserAnswers.withPage(
+            PrimaryContactNamePage,
+            "orgName"
+          )
+
+          navigator
+            .nextPage(PrimaryContactNamePage, NormalMode, userAnswers)
+            .mustBe(controllers.provideContactDetails.routes.PrimaryContactEmailController.onPageLoad(NormalMode))
+        }
+
+        "must navigate to JourneyRecoveryController when answer/page is missing" in {
+          navigator
+            .nextPage(PrimaryContactNamePage, NormalMode, emptyUserAnswers)
+            .mustBe(routes.JourneyRecoveryController.onPageLoad())
+        }
+      }
+
+      "PrimaryContactEmailPage" - {
+        "must navigate to PrimaryContactHavePhoneController when answer is present" in {
+          val userAnswers = emptyUserAnswers.withPage(
+            PrimaryContactEmailPage,
+            "orgName"
+          )
+
+          navigator
+            .nextPage(PrimaryContactEmailPage, NormalMode, userAnswers)
+            .mustBe(controllers.provideContactDetails.routes.PrimaryContactHavePhoneController.onPageLoad(NormalMode))
+        }
+
+        "must navigate to JourneyRecoveryController when answer/page is missing" in {
+          navigator
+            .nextPage(PrimaryContactEmailPage, NormalMode, emptyUserAnswers)
+            .mustBe(routes.JourneyRecoveryController.onPageLoad())
+        }
+      }
+
+      "PrimaryContactHavePhonePage" - {
+        "must navigate to PrimaryContactHavePhoneController when answer is true" in {
+          val userAnswers = emptyUserAnswers.withPage(
+            PrimaryContactHavePhonePage,
+            true
+          )
+
+          navigator
+            .nextPage(PrimaryContactHavePhonePage, NormalMode, userAnswers)
+            .mustBe(controllers.provideContactDetails.routes.PrimaryContactPhoneController.onPageLoad(NormalMode))
+        }
+
+        "must navigate to PageUnavailableController when answer is false" in { // TODO [DAC6-4614] Navigate to /provide-contact/have-second-contact
+          val userAnswers = emptyUserAnswers.withPage(
+            PrimaryContactHavePhonePage,
+            false
+          )
+
+          navigator
+            .nextPage(PrimaryContactHavePhonePage, NormalMode, userAnswers)
+            .mustBe(controllers.routes.PageUnavailableController.onPageLoad())
+        }
+
+        "must navigate to JourneyRecoveryController when answer/page is missing" in {
+          navigator
+            .nextPage(PrimaryContactHavePhonePage, NormalMode, emptyUserAnswers)
+            .mustBe(routes.JourneyRecoveryController.onPageLoad())
+        }
+      }
+
+      "PrimaryContactPhonePage" - {
+        "must navigate to PageUnavailableController when answer is present" in { // TODO [DAC6-4614] Navigate to /provide-contact/have-second-contact
+          val userAnswers = emptyUserAnswers.withPage(
+            PrimaryContactPhonePage,
+            "07532555010"
+          )
+
+          navigator
+            .nextPage(PrimaryContactPhonePage, NormalMode, userAnswers)
+            .mustBe(controllers.routes.PageUnavailableController.onPageLoad())
+        }
+
+        "must navigate to JourneyRecoveryController when answer/page is missing" in {
+          navigator
+            .nextPage(PrimaryContactEmailPage, NormalMode, emptyUserAnswers)
+            .mustBe(routes.JourneyRecoveryController.onPageLoad())
+        }
+      }
+    }
   }
 
 }
