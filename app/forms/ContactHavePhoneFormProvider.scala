@@ -23,9 +23,9 @@ import play.api.data.Form
 
 class ContactHavePhoneFormProvider @Inject() extends Mappings {
 
-  def apply(): Form[Boolean] =
+  def apply(requiredKey: String = "contactHavePhone.error.required"): Form[Boolean] =
     Form(
-      "value" -> boolean("contactHavePhone.error.required")
+      "value" -> boolean(requiredKey)
     )
 
 }

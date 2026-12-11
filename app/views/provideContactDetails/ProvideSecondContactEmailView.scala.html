@@ -21,7 +21,8 @@
         formHelper: FormWithCSRF,
         govukErrorSummary: GovukErrorSummary,
         govukInput: GovukInput,
-        govukButton: GovukButton
+        govukButton: GovukButton,
+        heading: components.Heading
 )
 
 @(form: Form[_], mode: Mode, contactName: String)(implicit request: Request[_], messages: Messages)
@@ -34,7 +35,7 @@
             @govukErrorSummary(ErrorSummaryViewModel(form))
         }
 
-        <h1 class="govuk-heading-l">@messages("secondContactEmail.heading", contactName)</h1>
+        @heading(messages("secondContactEmail.heading", contactName))
 
         <p  class="govuk-body">@messages("secondContactEmail.p1")</p>
 
@@ -43,7 +44,7 @@
                 field = form("value"),
                 label = LabelViewModel(messages("secondContactEmail.heading", contactName)).withCssClass( "govuk-visually-hidden")
             )
-            .withWidth(Full)
+            .withWidth(Fixed20)
             .asEmail()
         )
 

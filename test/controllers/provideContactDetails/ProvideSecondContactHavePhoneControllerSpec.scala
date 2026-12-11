@@ -40,7 +40,7 @@ import scala.concurrent.Future
 class ProvideSecondContactHavePhoneControllerSpec extends SpecBase with ModelGenerators {
 
   private val formProvider = new ContactHavePhoneFormProvider()
-  private val form         = formProvider()
+  private val form         = formProvider("provideContactHavePhone.required.key")
 
   private val secondContactName = "testSecondName"
 

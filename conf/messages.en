@@ -707,6 +707,10 @@ reviewContactDetails.error.required = Select yes if these are the right contact 
 
 provideContactHavePhone.title = Can we contact by phone?
 provideContactHavePhone.heading = Can we contact {0} by phone?
+provideContactHavePhone.required.key = Select yes if they can be contacted by phone
 
 provideContactPhone.title = What is the phone number for first contact?
 provideContactPhone.heading = What is the phone number for {0}?
+provideContactPhone.required.key = 	Enter a phone number for the second contact
+
+provideSecondContactPhone.required.key = Enter a phone number for the second contact

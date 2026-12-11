@@ -17,7 +17,7 @@
 package controllers.provideContactDetails
 
 import controllers.actions.StandardActionSets
-import forms.ContactNameFormProvider
+import forms.{ContactNameFormProvider, SecondContactNameFormProvider}
 import models.Mode
 import navigation.Navigator
 import pages.provideContactDetails.ProvideSecondContactNamePage
@@ -35,7 +35,7 @@ class ProvideSecondContactNameController @Inject() (
   sessionRepository: SessionRepository,
   navigator: Navigator,
   standardActionSets: StandardActionSets,
-  formProvider: ContactNameFormProvider,
+  formProvider: SecondContactNameFormProvider,
   val controllerComponents: MessagesControllerComponents,
   view: ProvideSecondContactNameView
 )(implicit ec: ExecutionContext)

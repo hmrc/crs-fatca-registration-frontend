@@ -17,7 +17,7 @@
 package controllers.provideContactDetails
 
 import controllers.actions.*
-import forms.ContactHavePhoneFormProvider
+import forms.{ContactHavePhoneFormProvider, SecondContactHavePhoneFormProvider}
 import models.Mode
 import navigation.Navigator
 import pages.provideContactDetails.ProvideSecondContactHavePhonePage
@@ -43,7 +43,7 @@ class ProvideSecondContactHavePhoneController @Inject() (
     extends FrontendBaseController
     with I18nSupport with ProvideContactDetailsHelper {
 
-  val form: Form[Boolean] = formProvider()
+  val form: Form[Boolean] = formProvider("provideContactHavePhone.required.key")
 
   def onPageLoad(mode: Mode): Action[AnyContent] = standardActionSets.subscriptionIdWithChangeDetailsRetrievalForOrgOrAgent() async {
     implicit request =>

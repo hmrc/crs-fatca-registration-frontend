@@ -18,7 +18,7 @@ package controllers.provideContactDetails
 
 import base.SpecBase
 import controllers.actions.{FakeSubscriptionIdRetrievalAction, SubscriptionIdRetrievalAction}
-import forms.ContactPhoneFormProvider
+import forms.SecondContactPhoneFormProvider
 import generators.ModelGenerators
 import helpers.JsonFixtures.subscriptionId
 import models.NormalMode
@@ -39,8 +39,8 @@ import scala.concurrent.Future
 
 class ProvideSecondContactPhoneControllerSpec extends SpecBase with ModelGenerators {
 
-  private val formProvider = new ContactPhoneFormProvider()
-  private val form         = formProvider()
+  private val formProvider = new SecondContactPhoneFormProvider()
+  private val form         = formProvider("provideSecondContactPhone.required.key")
 
   private val secondContactName = "Second Contact Name"
   private val validPhone        = "07700 900077"

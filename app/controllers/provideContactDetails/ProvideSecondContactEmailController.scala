@@ -33,7 +33,7 @@
 package controllers.provideContactDetails
 
 import controllers.actions.*
-import forms.ContactEmailFormProvider
+import forms.{ContactEmailFormProvider, SecondContactEmailFormProvider}
 import models.Mode
 import navigation.Navigator
 import pages.provideContactDetails.ProvideSecondContactEmailPage
@@ -52,7 +52,7 @@ class ProvideSecondContactEmailController @Inject() (
   sessionRepository: SessionRepository,
   navigator: Navigator,
   standardActionSets: StandardActionSets,
-  formProvider: ContactEmailFormProvider,
+  formProvider: SecondContactEmailFormProvider,
   val controllerComponents: MessagesControllerComponents,
   view: ProvideSecondContactEmailView
 )(implicit ec: ExecutionContext)
