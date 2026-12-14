@@ -16,7 +16,7 @@
 
 package controllers.changeContactDetails
 
-import base.{SpecBase, TestValues}
+import base.SpecBase
 import controllers.actions.{FakeSubscriptionIdRetrievalAction, SubscriptionIdRetrievalAction}
 import controllers.changeContactDetails.routes.ChangeIndividualContactDetailsController
 import controllers.routes
@@ -28,7 +28,7 @@ import models.subscription.request.UpdateSubscriptionRequest
 import models.subscription.response.{DisplayResponseDetail, DisplaySubscriptionResponse, IndividualRegistrationType}
 import models.{SubscriptionID, UserAnswers}
 import org.jsoup.Jsoup
-import org.mockito.ArgumentMatchers.{any, eq => mEq}
+import org.mockito.ArgumentMatchers.{any, eq as mEq}
 import org.mockito.Mockito.verify
 import org.mockito.MockitoSugar.{reset, times, when}
 import org.scalacheck.Arbitrary.arbitrary
@@ -38,8 +38,8 @@ import pages.changeContactDetails.{ChangeContactDetailsInProgressPage, Individua
 import play.api.http.Status.{INTERNAL_SERVER_ERROR, OK, SEE_OTHER}
 import play.api.inject.bind
 import play.api.test.FakeRequest
-import play.api.test.Helpers._
-import services.{AuditService, SubscriptionService}
+import play.api.test.Helpers.*
+import services.{AuditService, SubscriptionService, SuccessfulContactDetailsUpdate}
 import uk.gov.hmrc.auth.core.AffinityGroup
 import uk.gov.hmrc.http.HeaderCarrier
 import views.html.ThereIsAProblemView
@@ -188,7 +188,7 @@ class ChangeIndividualContactDetailsControllerSpec extends SpecBase with Mockito
 
         val original = mock[DisplaySubscriptionResponse]
         val updated  = mock[UpdateSubscriptionRequest]
-        val update   = new mockSubscriptionService.SuccessfulContactDetailsUpdate(original, updated)
+        val update   = SuccessfulContactDetailsUpdate(original, updated)
 
         val auditRequest = UpdateContactDetailsAuditRequest(
           fatcaId = subscriptionId.value,
