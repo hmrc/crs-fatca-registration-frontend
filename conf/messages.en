@@ -697,3 +697,12 @@ pageUnavailable.title = This page is no longer available
 pageUnavailable.heading = This page is no longer available
 pageUnavailable.link.text = Back to manage your CRS and FATCA reports
 
+serviceUnavailable.heading = Sorry, you cannot access this service at the moment
+serviceUnavailable.p1 = We’re making some changes to the CRS and FATCA service. For a limited time, you’ll need to arrange an online session with us to:
+serviceUnavailable.bullet1 = register for the service
+serviceUnavailable.bullet2 = add one or more financial institutions
+serviceUnavailable.p2 = From 5 January 2027, you’ll be able to access parts of the service again. This does not include sending reports, which you’ll be able to do from spring 2027.
+serviceUnavailable.subheading = If you’d like to take part in an online session
+serviceUnavailable.p3 = Email {0} with your preferred date and time between 21 December 2026 and 4 January 2027.
+serviceUnavailable.email = nimco.huseen@digital.hmrc.gov.uk
+serviceUnavailable.p4 = We value your feedback to continue improving the updated service.

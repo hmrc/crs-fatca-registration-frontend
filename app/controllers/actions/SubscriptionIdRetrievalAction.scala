@@ -1,5 +1,5 @@
 /*
- * Copyright 2023 HM Revenue & Customs
+ * Copyright 2026 HM Revenue & Customs
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -46,6 +46,7 @@ class SubscriptionIdRetrievalActionImpl @Inject() (
   override val authConnector: AuthConnector,
   config: FrontendAppConfig,
   subscriptionService: SubscriptionService,
+  privateBetaAccess: PrivateBetaAccess,
   val parser: BodyParsers.Default
 )(implicit val executionContext: ExecutionContext)
     extends SubscriptionIdRetrievalAction
@@ -53,7 +54,14 @@ class SubscriptionIdRetrievalActionImpl @Inject() (
 
   override def apply(requiredRegistrationType: Option[RegistrationType]): ActionBuilder[DataRequestWithSubscriptionId, AnyContent]
     with ActionFunction[Request, DataRequestWithSubscriptionId] =
-    new SubscriptionIdRetrievalActionExtractor(authConnector, subscriptionService, requiredRegistrationType, config, parser)
+    new SubscriptionIdRetrievalActionExtractor(
+      authConnector,
+      subscriptionService,
+      requiredRegistrationType,
+      config,
+      privateBetaAccess,
+      parser
+    )
 
 }
 
@@ -62,6 +70,7 @@ class SubscriptionIdRetrievalActionExtractor @Inject() (
   subscriptionService: SubscriptionService,
   requiredRegistrationType: Option[RegistrationType],
   config: FrontendAppConfig,
+  privateBetaAccess: PrivateBetaAccess,
   val parser: BodyParsers.Default
 )(implicit val executionContext: ExecutionContext)
     extends ActionBuilder[DataRequestWithSubscriptionId, AnyContent]
@@ -76,22 +85,31 @@ class SubscriptionIdRetrievalActionExtractor @Inject() (
     authorised(AuthProviders(GovernmentGateway) and ConfidenceLevel.L50)
       .retrieve(Retrievals.internalId and Retrievals.allEnrolments and Retrievals.affinityGroup) {
         case Some(internalId) ~ enrolments ~ Some(affinityGroup) =>
-          getSubscriptionId(enrolments) match {
-            case Some(subscriptionId) =>
-              subscriptionService.getSubscription(SubscriptionID(subscriptionId)).flatMap {
-                case Some(subscription) => (requiredRegistrationType, subscription.registrationType) match {
-                    case (Some(OrganisationRegistrationType), IndividualRegistrationType) =>
-                      Future.successful(Redirect(controllers.changeContactDetails.routes.ChangeIndividualContactDetailsController.onPageLoad()))
-                    case (Some(IndividualRegistrationType), OrganisationRegistrationType) =>
-                      Future.successful(Redirect(controllers.changeContactDetails.routes.ChangeOrganisationContactDetailsController.onPageLoad()))
-                    case _ => block(DataRequestWithSubscriptionId(request, internalId, affinityGroup, SubscriptionID(subscriptionId)))
-                  }
-                case None =>
-                  val errorMessage = s"User is enrolled but we can't retrieve subscription: $subscriptionId"
-                  logger.warn(errorMessage)
-                  throw new Exception(errorMessage)
-              }
-            case None => Future.successful(Redirect(routes.IndexController.onPageLoad))
+          privateBetaAccess.check(internalId) {
+            getSubscriptionId(enrolments) match {
+              case Some(subscriptionId) =>
+                subscriptionService.getSubscription(SubscriptionID(subscriptionId)).flatMap {
+                  case Some(subscription) =>
+                    (requiredRegistrationType, subscription.registrationType) match {
+                      case (Some(OrganisationRegistrationType), IndividualRegistrationType) =>
+                        Future.successful(Redirect(controllers.changeContactDetails.routes.ChangeIndividualContactDetailsController.onPageLoad()))
+
+                      case (Some(IndividualRegistrationType), OrganisationRegistrationType) =>
+                        Future.successful(Redirect(controllers.changeContactDetails.routes.ChangeOrganisationContactDetailsController.onPageLoad()))
+
+                      case _ =>
+                        block(DataRequestWithSubscriptionId(request, internalId, affinityGroup, SubscriptionID(subscriptionId)))
+                    }
+
+                  case None =>
+                    val errorMessage = s"User is enrolled but we can't retrieve subscription: $subscriptionId"
+                    logger.warn(errorMessage)
+                    throw new Exception(errorMessage)
+                }
+
+              case None =>
+                Future.successful(Redirect(routes.IndexController.onPageLoad))
+            }
           }
         case _ =>
           val msg = "Unable to retrieve internal id or affinity group"

@@ -1,5 +1,5 @@
 /*
- * Copyright 2023 HM Revenue & Customs
+ * Copyright 2026 HM Revenue & Customs
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -17,42 +17,49 @@
 package controllers.auth
 
 import config.FrontendAppConfig
-import controllers.actions.IdentifierAction
+import controllers.actions.{IdentifierAction, PrivateBetaAccess}
 import play.api.i18n.I18nSupport
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
 import repositories.SessionRepository
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
 
 import javax.inject.Inject
-import scala.concurrent.ExecutionContext
+import scala.concurrent.{ExecutionContext, Future}
 
 class AuthController @Inject() (
   val controllerComponents: MessagesControllerComponents,
   config: FrontendAppConfig,
   sessionRepository: SessionRepository,
+  privateBetaAccess: PrivateBetaAccess,
   identify: IdentifierAction
 )(implicit ec: ExecutionContext)
     extends FrontendBaseController
     with I18nSupport {
 
-  def signOut(): Action[AnyContent] = identify(false).async {
+  def signOut(): Action[AnyContent] = identify.forSignOut.async {
     implicit request =>
-      sessionRepository
-        .clear(request.userId)
-        .map {
-          _ =>
-            Redirect(config.signOutUrl, Map("continue" -> Seq(config.exitSurveyUrl)))
-        }
+      clearSession(request.userId).map {
+        _ =>
+          Redirect(config.signOutUrl, Map("continue" -> Seq(config.exitSurveyUrl)))
+      }
   }
 
-  def signOutNoSurvey(): Action[AnyContent] = identify(false).async {
+  def signOutNoSurvey(): Action[AnyContent] = identify.forSignOut.async {
     implicit request =>
-      sessionRepository
-        .clear(request.userId)
-        .map {
-          _ =>
-            Redirect(config.signOutUrl, Map("continue" -> Seq(routes.SignedOutController.onPageLoad.url)))
-        }
+      clearSession(request.userId).map {
+        _ =>
+          Redirect(config.signOutUrl, Map("continue" -> Seq(routes.SignedOutController.onPageLoad.url)))
+      }
   }
+
+  private def clearSession(userId: String): Future[Boolean] =
+    sessionRepository.clear(userId).flatMap {
+      cleared =>
+        if (config.privateBetaEnabled) {
+          privateBetaAccess.clear(userId)
+        } else {
+          Future.successful(cleared)
+        }
+    }
 
 }

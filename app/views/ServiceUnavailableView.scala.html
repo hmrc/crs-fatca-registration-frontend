@@ -1,0 +1,63 @@
+@*
+ * Copyright 2026 HM Revenue & Customs
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ *@
+
+@import components.Link
+
+@this(
+  layout: templates.Layout,
+  link: Link
+)
+
+@()(implicit request: Request[_], messages: Messages)
+
+@layout(
+    pageTitle = titleNoForm(messages("serviceUnavailable.heading")),
+    showBackLink = false,
+    timeout = false
+) {
+
+    <h1 class="govuk-heading-l">
+        @messages("serviceUnavailable.heading")
+    </h1>
+
+    <p class="govuk-body">
+        @messages("serviceUnavailable.p1")
+    </p>
+
+    <ul class="govuk-list govuk-list--bullet">
+        <li>@messages("serviceUnavailable.bullet1")</li>
+        <li>@messages("serviceUnavailable.bullet2")</li>
+    </ul>
+
+    <p class="govuk-body">
+        @messages("serviceUnavailable.p2")
+    </p>
+
+    <h2 class="govuk-heading-m">
+        @messages("serviceUnavailable.subheading")
+    </h2>
+
+    <p class="govuk-body">
+        @Html(messages("serviceUnavailable.p3",
+            link(s"mailto:${messages("serviceUnavailable.email")}", "serviceUnavailable.email")
+        ))
+    </p>
+
+    <p class="govuk-body">
+        @messages("serviceUnavailable.p4")
+    </p>
+
+}

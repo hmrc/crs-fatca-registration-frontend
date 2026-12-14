@@ -72,6 +72,9 @@ class FrontendAppConfig @Inject() (configuration: Configuration) {
   val languageTranslationEnabled: Boolean =
     configuration.get[Boolean]("features.welsh-translation")
 
+  val privateBetaPassword: String = configuration.get[String]("features.privateBetaPass")
+  val privateBetaEnabled: Boolean = configuration.get[Boolean]("features.privateBetaEnabled")
+
   def languageMap: Map[String, Lang] = Map(
     "en" -> Lang("en")
   )
