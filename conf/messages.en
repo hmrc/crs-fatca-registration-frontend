@@ -712,5 +712,6 @@ provideContactHavePhone.required.key = Select yes if they can be contacted by ph
 provideContactPhone.title = What is the phone number for first contact?
 provideContactPhone.heading = What is the phone number for {0}?
 provideContactPhone.required.key = 	Enter a phone number for the second contact
-
+provideFirstContactPhone.required.key = Enter a phone number for the first contact
+provideSecondContactName.heading = What is the name of the second person or team we should contact?
 provideSecondContactPhone.required.key = Enter a phone number for the second contact

@@ -17,7 +17,7 @@
 package controllers.provideContactDetails
 
 import controllers.actions.*
-import forms.{ContactHavePhoneFormProvider, SecondContactHavePhoneFormProvider}
+import forms.ContactHavePhoneFormProvider
 import models.Mode
 import navigation.Navigator
 import pages.provideContactDetails.ProvideSecondContactHavePhonePage

@@ -40,7 +40,7 @@ import scala.concurrent.Future
 class PrimaryContactPhoneControllerSpec extends SpecBase with MockitoSugar {
 
   private val formProvider = new ContactPhoneFormProvider()
-  private val form         = formProvider()
+  private val form         = formProvider("provideFirstContactPhone.required.key")
 
   private val contactName = "Test Contact Name"
   private val validPhone  = "01234567890"

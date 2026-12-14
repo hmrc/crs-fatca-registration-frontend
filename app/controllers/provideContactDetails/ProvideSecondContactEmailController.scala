@@ -33,7 +33,7 @@
 package controllers.provideContactDetails
 
 import controllers.actions.*
-import forms.{ContactEmailFormProvider, SecondContactEmailFormProvider}
+import forms.SecondContactEmailFormProvider
 import models.Mode
 import navigation.Navigator
 import pages.provideContactDetails.ProvideSecondContactEmailPage

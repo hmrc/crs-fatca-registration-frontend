@@ -43,7 +43,7 @@ class PrimaryContactPhoneController @Inject() (
     extends FrontendBaseController
     with I18nSupport with ProvideContactDetailsHelper {
 
-  val form: Form[String] = formProvider()
+  val form: Form[String] = formProvider("provideFirstContactPhone.required.key")
 
   def onPageLoad(mode: Mode): Action[AnyContent] = standardActionSets.subscriptionIdWithChangeDetailsRetrievalForOrgOrAgent().async {
     implicit request =>
