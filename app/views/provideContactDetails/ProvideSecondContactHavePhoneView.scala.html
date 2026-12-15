@@ -24,7 +24,7 @@
 
 @(form: Form[_], name: String, mode: Mode)(implicit request: Request[_], messages: Messages)
 
-@layout(pageTitle = title(form, messages("provideContactHavePhone.title"))) {
+@layout(pageTitle = title(form, messages("provideSecondContactHavePhone.title"))) {
 
     @formHelper(action = controllers.provideContactDetails.routes.ProvideSecondContactHavePhoneController.onSubmit(mode), Symbol("autoComplete") -> "on") {
 

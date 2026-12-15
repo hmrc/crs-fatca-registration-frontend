@@ -705,9 +705,14 @@ reviewContactDetails.title = Are these the right contact details for your organi
 reviewContactDetails.heading = Are these the right contact details for your organisation?
 reviewContactDetails.error.required = Select yes if these are the right contact details for your organisation
 
-provideContactHavePhone.title = Can we contact by phone?
+provideFirstContactHavePhone.title = Can we contact your first contact by phone
+provideSecondContactHavePhone.title = Can we contact your second contact by phone?
 provideContactHavePhone.heading = Can we contact {0} by phone?
 
-provideContactPhone.title = What is the phone number for first contact?
+
+provideFirstContactPhone.title = What is the phone number for the first contact?
+provideSecondContactPhone.title = What is the phone number for the second contact?
 provideContactPhone.heading = What is the phone number for {0}?
+provideContactPhone.invalid = Enter a phone number, like 01632 960 001, 07700 900 982 or +44 808 157 0192
+
 provideSecondContactName.heading = What is the name of the second person or team we should contact?
