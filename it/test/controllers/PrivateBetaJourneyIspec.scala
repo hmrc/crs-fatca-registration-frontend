@@ -38,7 +38,7 @@ import repositories.SessionRepository
 import java.util.UUID
 
 class PrivateBetaJourneyISpec
-  extends AnyFreeSpec
+    extends AnyFreeSpec
     with Matchers
     with OptionValues
     with TryValues
@@ -282,4 +282,5 @@ class PrivateBetaJourneyISpec
       }
     }
   }
+
 }
