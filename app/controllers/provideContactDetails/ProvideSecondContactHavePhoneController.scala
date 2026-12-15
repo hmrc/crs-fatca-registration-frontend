@@ -43,7 +43,7 @@ class ProvideSecondContactHavePhoneController @Inject() (
     extends FrontendBaseController
     with I18nSupport with ProvideContactDetailsHelper {
 
-  val form: Form[Boolean] = formProvider("provideContactHavePhone.required.key")
+  val form: Form[Boolean] = formProvider()
 
   def onPageLoad(mode: Mode): Action[AnyContent] = standardActionSets.subscriptionIdWithChangeDetailsRetrievalForOrgOrAgent() async {
     implicit request =>

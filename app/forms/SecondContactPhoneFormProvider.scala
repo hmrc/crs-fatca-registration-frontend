@@ -26,10 +26,10 @@ class SecondContactPhoneFormProvider @Inject() extends Mappings with RegexConsta
 
   private val MaxLength = 24
 
-  def apply(requiredKey: String = "secondContactPhone.error.required"): Form[String] =
+  def apply(): Form[String] =
     Form(
       "value" -> validatedText(
-        requiredKey,
+        "secondContactPhone.error.required",
         "secondContactPhone.error.invalid",
         "secondContactPhone.error.length",
         digitsAndWhiteSpaceOnly,
