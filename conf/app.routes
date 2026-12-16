@@ -4,6 +4,9 @@
 
 GET         /                                                                    controllers.IndexController.onPageLoad
 
+GET         /private-beta                                                        controllers.PrivateBetaController.onPageLoad(password: Option[String] ?= None)
+GET         /problem/service-unavailable                                         controllers.PrivateBetaController.unavailable()
+
 GET         /assets/*file                                                        controllers.Assets.versioned(path="/public", file: Asset)
 
 GET         /language/:lang                                                      controllers.LanguageSwitchController.switchToLanguage(lang: String)
