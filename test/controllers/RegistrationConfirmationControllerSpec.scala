@@ -1,5 +1,5 @@
 /*
- * Copyright 2024 HM Revenue & Customs
+ * Copyright 2026 HM Revenue & Customs
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -25,7 +25,9 @@ import org.mockito.ArgumentMatchers.{any, eq as eqTo}
 import org.mockito.MockitoSugar.{atLeastOnce, never, reset, verify, when}
 import org.scalatest.BeforeAndAfterEach
 import org.scalatestplus.scalacheck.ScalaCheckPropertyChecks.forAll
-import pages.SubscriptionIDPage
+import pages.changeContactDetails.OrganisationSecondContactEmailPage
+import pages.{ContactEmailPage, IndContactEmailPage, SecondContactEmailPage, SubscriptionIDPage}
+import play.api.Application
 import play.api.inject.bind
 import play.api.libs.json.Json
 import play.api.test.FakeRequest
@@ -41,403 +43,301 @@ class RegistrationConfirmationControllerSpec
     with UserAnswersGenerator
     with BeforeAndAfterEach {
 
-  private val mockAuditService: AuditService =
-    mock[AuditService]
+  private val mockAuditService: AuditService = mock[AuditService]
+
+  private val firstContactEmail  = "first@user.com"
+  private val secondContactEmail = "second@user.com"
+
+  private val registrationConfirmationRoute =
+    routes.RegistrationConfirmationController.onPageLoad().url
 
   override def beforeEach(): Unit = {
     reset(mockAuditService)
 
     when(
-      mockAuditService.sendCreateRegistration(
-        any(),
-        any(),
-        any()
-      )(any())
-    ).thenReturn(
-      Future.successful(AuditSent)
-    )
+      mockAuditService.sendCreateRegistration(any(), any(), any())(any())
+    ).thenReturn(Future.successful(AuditSent))
 
     super.beforeEach()
   }
 
+  private def buildApplication(userAnswers: UserAnswers, affinityGroup: AffinityGroup): Application =
+    applicationBuilder(
+      userAnswers = Some(userAnswers),
+      affinityGroup
+    )
+      .overrides(
+        bind[AuditService].toInstance(mockAuditService)
+      )
+      .build()
+
+  private def mockClearSession(userAnswers: UserAnswers, successful: Boolean = true): Unit =
+    when(
+      mockSessionRepository.set(eqTo(userAnswers.copy(data = Json.obj())))
+    ).thenReturn(Future.successful(successful))
+
   "RegistrationConfirmation Controller" - {
 
-    "must return OK and the correct view for a GET with valid orgWithId userAnswers" in {
+    "must return OK and the correct view for an organisation with one contact" in {
 
-      forAll(
-        orgWithId.arbitrary,
-        arbitrarySubscriptionID.arbitrary
-      ) {
-        (
-          userAnswers: UserAnswers,
-          subscriptionId: SubscriptionID
-        ) =>
-          val answersWithSubscriptionId =
-            userAnswers.withPage(
-              SubscriptionIDPage,
-              subscriptionId
-            )
+      forAll(orgWithId.arbitrary, arbitrarySubscriptionID.arbitrary) {
+        (userAnswers: UserAnswers, subscriptionId: SubscriptionID) =>
 
-          val application =
-            applicationBuilder(
-              userAnswers = Some(
-                answersWithSubscriptionId
-              ),
-              AffinityGroup.Organisation
-            )
-              .overrides(
-                bind[AuditService]
-                  .toInstance(mockAuditService)
-              )
-              .build()
+          val answers = userAnswers
+            .copy(data = Json.obj())
+            .withPage(SubscriptionIDPage, subscriptionId)
+            .withPage(ContactEmailPage, firstContactEmail)
 
-          when(
-            mockSessionRepository.set(
-              eqTo(
-                answersWithSubscriptionId.copy(
-                  data = Json.obj()
-                )
-              )
-            )
-          ).thenReturn(
-            Future.successful(true)
-          )
+          val application = buildApplication(answers, AffinityGroup.Organisation)
+
+          mockClearSession(answers)
 
           running(application) {
-            val request =
-              FakeRequest(
-                GET,
-                routes.RegistrationConfirmationController
-                  .onPageLoad()
-                  .url
-              )
-
-            val result =
-              route(application, request).value
-
-            val view =
-              application.injector
-                .instanceOf[
-                  RegistrationConfirmationView
-                ]
+            val request = FakeRequest(GET, registrationConfirmationRoute)
+            val result  = route(application, request).value
+            val view    = application.injector.instanceOf[RegistrationConfirmationView]
 
             status(result) mustEqual OK
 
             contentAsString(result) mustEqual
-              view(
-                subscriptionId.value
-              )(
+              view(subscriptionId.value, firstContactEmail, None)(request, messages(application)).toString
+          }
+      }
+
+      verify(mockAuditService, atLeastOnce).sendCreateRegistration(
+        any[UserAnswers],
+        any[SubscriptionID],
+        eqTo(AffinityGroup.Organisation)
+      )(any())
+    }
+
+    "must return OK and the correct view for an organisation with two contacts" in {
+
+      forAll(orgWithId.arbitrary, arbitrarySubscriptionID.arbitrary) {
+        (userAnswers: UserAnswers, subscriptionId: SubscriptionID) =>
+
+          val answers = userAnswers
+            .copy(data = Json.obj())
+            .withPage(SubscriptionIDPage, subscriptionId)
+            .withPage(ContactEmailPage, firstContactEmail)
+            .withPage(SecondContactEmailPage, secondContactEmail)
+
+          val application = buildApplication(answers, AffinityGroup.Organisation)
+
+          mockClearSession(answers)
+
+          running(application) {
+            val request = FakeRequest(GET, registrationConfirmationRoute)
+            val result  = route(application, request).value
+            val view    = application.injector.instanceOf[RegistrationConfirmationView]
+
+            status(result) mustEqual OK
+
+            contentAsString(result) mustEqual
+              view(subscriptionId.value, firstContactEmail, Some(secondContactEmail))(
                 request,
                 messages(application)
               ).toString
           }
       }
 
-      verify(
-        mockAuditService,
-        atLeastOnce
-      ).sendCreateRegistration(
-        userAnswers = any[UserAnswers],
-        subscriptionId = any[SubscriptionID],
-        affinityGroup =
-          eqTo(AffinityGroup.Organisation)
+      verify(mockAuditService, atLeastOnce).sendCreateRegistration(
+        any[UserAnswers],
+        any[SubscriptionID],
+        eqTo(AffinityGroup.Organisation)
       )(any())
     }
 
-    "must return OK and the correct view for a GET with valid indWithId userAnswers" in {
+    "must return OK and the correct view when the second email is held on OrganisationSecondContactEmailPage" in {
 
-      forAll(
-        indWithId.arbitrary,
-        arbitrarySubscriptionID.arbitrary
-      ) {
-        (
-          userAnswers: UserAnswers,
-          subscriptionId: SubscriptionID
-        ) =>
-          val answersWithSubscriptionId =
-            userAnswers.withPage(
-              SubscriptionIDPage,
-              subscriptionId
-            )
+      forAll(orgWithId.arbitrary, arbitrarySubscriptionID.arbitrary) {
+        (userAnswers: UserAnswers, subscriptionId: SubscriptionID) =>
 
-          val application =
-            applicationBuilder(
-              userAnswers = Some(
-                answersWithSubscriptionId
-              ),
-              AffinityGroup.Individual
-            )
-              .overrides(
-                bind[AuditService]
-                  .toInstance(mockAuditService)
-              )
-              .build()
+          val answers = userAnswers
+            .copy(data = Json.obj())
+            .withPage(SubscriptionIDPage, subscriptionId)
+            .withPage(ContactEmailPage, firstContactEmail)
+            .withPage(OrganisationSecondContactEmailPage, secondContactEmail)
 
-          when(
-            mockSessionRepository.set(
-              eqTo(
-                answersWithSubscriptionId.copy(
-                  data = Json.obj()
-                )
-              )
-            )
-          ).thenReturn(
-            Future.successful(true)
-          )
+          val application = buildApplication(answers, AffinityGroup.Organisation)
+
+          mockClearSession(answers)
 
           running(application) {
-            val request =
-              FakeRequest(
-                GET,
-                routes.RegistrationConfirmationController
-                  .onPageLoad()
-                  .url
-              )
-
-            val result =
-              route(application, request).value
-
-            val view =
-              application.injector
-                .instanceOf[
-                  RegistrationConfirmationView
-                ]
+            val request = FakeRequest(GET, registrationConfirmationRoute)
+            val result  = route(application, request).value
+            val view    = application.injector.instanceOf[RegistrationConfirmationView]
 
             status(result) mustEqual OK
 
             contentAsString(result) mustEqual
-              view(
-                subscriptionId.value
-              )(
+              view(subscriptionId.value, firstContactEmail, Some(secondContactEmail))(
                 request,
                 messages(application)
               ).toString
           }
       }
 
-      verify(
-        mockAuditService,
-        atLeastOnce
-      ).sendCreateRegistration(
-        userAnswers = any[UserAnswers],
-        subscriptionId = any[SubscriptionID],
-        affinityGroup =
-          eqTo(AffinityGroup.Individual)
+      verify(mockAuditService, atLeastOnce).sendCreateRegistration(
+        any[UserAnswers],
+        any[SubscriptionID],
+        eqTo(AffinityGroup.Organisation)
       )(any())
     }
 
-    "must return OK and PageUnavailable view for a GET when unable to empty user answers data" in {
+    "must return OK and the correct view for an individual with one contact" in {
 
-      forAll(
-        orgWithId.arbitrary,
-        arbitrarySubscriptionID.arbitrary
-      ) {
-        (
-          userAnswers: UserAnswers,
-          subscriptionId: SubscriptionID
-        ) =>
-          val answersWithSubscriptionId =
-            userAnswers.withPage(
-              SubscriptionIDPage,
-              subscriptionId
-            )
+      forAll(indWithId.arbitrary, arbitrarySubscriptionID.arbitrary) {
+        (userAnswers: UserAnswers, subscriptionId: SubscriptionID) =>
 
-          val application =
-            applicationBuilder(
-              userAnswers =
-                Some(answersWithSubscriptionId),
-              AffinityGroup.Organisation
-            )
-              .overrides(
-                bind[AuditService]
-                  .toInstance(mockAuditService)
-              )
-              .build()
+          val answers = userAnswers
+            .copy(data = Json.obj())
+            .withPage(SubscriptionIDPage, subscriptionId)
+            .withPage(IndContactEmailPage, firstContactEmail)
 
-          when(
-            mockSessionRepository.set(
-              any[UserAnswers]
-            )
-          ).thenReturn(
-            Future.successful(false)
-          )
+          val application = buildApplication(answers, AffinityGroup.Individual)
+
+          mockClearSession(answers)
 
           running(application) {
-            val request =
-              FakeRequest(
-                GET,
-                routes.RegistrationConfirmationController
-                  .onPageLoad()
-                  .url
-              )
-
-            val result =
-              route(application, request).value
-
-            val view =
-              application.injector
-                .instanceOf[PageUnavailableView]
+            val request = FakeRequest(GET, registrationConfirmationRoute)
+            val result  = route(application, request).value
+            val view    = application.injector.instanceOf[RegistrationConfirmationView]
 
             status(result) mustEqual OK
 
             contentAsString(result) mustEqual
-              view(
-                routes.IndexController
-                  .onPageLoad
-                  .url
-              )(
-                request,
-                messages(application)
-              ).toString
+              view(subscriptionId.value, firstContactEmail, None)(request, messages(application)).toString
           }
       }
 
-      verify(
-        mockAuditService,
-        never
-      ).sendCreateRegistration(
-        any(),
-        any(),
-        any()
+      verify(mockAuditService, atLeastOnce).sendCreateRegistration(
+        any[UserAnswers],
+        any[SubscriptionID],
+        eqTo(AffinityGroup.Individual)
       )(any())
     }
 
-    "must return OK and the PageUnavailable view for a GET when unable to find subscriptionId in user answers data" in {
+    "must return OK and the PageUnavailable view when unable to empty user answers data" in {
+
+      forAll(orgWithId.arbitrary, arbitrarySubscriptionID.arbitrary) {
+        (userAnswers: UserAnswers, subscriptionId: SubscriptionID) =>
+
+          val answers = userAnswers
+            .withPage(SubscriptionIDPage, subscriptionId)
+            .withPage(ContactEmailPage, firstContactEmail)
+
+          val application = buildApplication(answers, AffinityGroup.Organisation)
+
+          mockClearSession(answers, successful = false)
+
+          running(application) {
+            val request = FakeRequest(GET, registrationConfirmationRoute)
+            val result  = route(application, request).value
+            val view    = application.injector.instanceOf[PageUnavailableView]
+
+            status(result) mustEqual OK
+
+            contentAsString(result) mustEqual
+              view(routes.IndexController.onPageLoad.url)(request, messages(application)).toString
+          }
+      }
+
+      verify(mockAuditService, never).sendCreateRegistration(any(), any(), any())(any())
+    }
+
+    "must return OK and the PageUnavailable view when the subscription ID is missing" in {
 
       forAll(orgWithId.arbitrary) {
         (userAnswers: UserAnswers) =>
-          val application =
-            applicationBuilder(
-              userAnswers = Some(userAnswers),
-              AffinityGroup.Organisation
-            )
-              .overrides(
-                bind[AuditService]
-                  .toInstance(mockAuditService)
-              )
-              .build()
 
-          when(
-            mockSessionRepository.set(
-              any[UserAnswers]
-            )
-          ).thenReturn(
-            Future.successful(true)
-          )
+          val answers = userAnswers
+            .copy(data = Json.obj())
+            .withPage(ContactEmailPage, firstContactEmail)
+
+          val application = buildApplication(answers, AffinityGroup.Organisation)
+
+          mockClearSession(answers)
 
           running(application) {
-            val request =
-              FakeRequest(
-                GET,
-                routes.RegistrationConfirmationController
-                  .onPageLoad()
-                  .url
-              )
-
-            val result =
-              route(application, request).value
-
-            val view =
-              application.injector
-                .instanceOf[PageUnavailableView]
+            val request = FakeRequest(GET, registrationConfirmationRoute)
+            val result  = route(application, request).value
+            val view    = application.injector.instanceOf[PageUnavailableView]
 
             status(result) mustEqual OK
 
             contentAsString(result) mustEqual
-              view(
-                routes.IndexController
-                  .onPageLoad
-                  .url
-              )(
-                request,
-                messages(application)
-              ).toString
+              view(routes.IndexController.onPageLoad.url)(request, messages(application)).toString
           }
       }
 
-      verify(
-        mockAuditService,
-        never
-      ).sendCreateRegistration(
-        any(),
-        any(),
-        any()
-      )(any())
+      verify(mockAuditService, never).sendCreateRegistration(any(), any(), any())(any())
+    }
+
+    "must return OK and the PageUnavailable view when the first contact email is missing" in {
+
+      forAll(orgWithId.arbitrary, arbitrarySubscriptionID.arbitrary) {
+        (userAnswers: UserAnswers, subscriptionId: SubscriptionID) =>
+
+          val answers = userAnswers
+            .copy(data = Json.obj())
+            .withPage(SubscriptionIDPage, subscriptionId)
+
+          val application = buildApplication(answers, AffinityGroup.Organisation)
+
+          mockClearSession(answers)
+
+          running(application) {
+            val request = FakeRequest(GET, registrationConfirmationRoute)
+            val result  = route(application, request).value
+            val view    = application.injector.instanceOf[PageUnavailableView]
+
+            status(result) mustEqual OK
+
+            contentAsString(result) mustEqual
+              view(routes.IndexController.onPageLoad.url)(request, messages(application)).toString
+          }
+      }
+
+      verify(mockAuditService, never).sendCreateRegistration(any(), any(), any())(any())
     }
 
     "must not wait for the audit event to complete before returning the confirmation page" in {
 
-      val subscriptionId =
-        SubscriptionID("FATCA123456")
+      val subscriptionId = SubscriptionID("FATCA123456")
 
-      val userAnswers =
-        orgWithId.arbitrary.sample.value
-          .withPage(
-            SubscriptionIDPage,
-            subscriptionId
-          )
+      val userAnswers = orgWithId.arbitrary.sample.value
+        .copy(data = Json.obj())
+        .withPage(SubscriptionIDPage, subscriptionId)
+        .withPage(ContactEmailPage, firstContactEmail)
 
-      val auditPromise =
-        Promise[AuditResult]()
+      val auditPromise = Promise[AuditResult]()
 
       when(
-        mockAuditService.sendCreateRegistration(
-          any(),
-          any(),
-          any()
-        )(any())
-      ).thenReturn(
-        auditPromise.future
-      )
+        mockAuditService.sendCreateRegistration(any(), any(), any())(any())
+      ).thenReturn(auditPromise.future)
 
-      when(
-        mockSessionRepository.set(
-          eqTo(
-            userAnswers.copy(
-              data = Json.obj()
-            )
-          )
-        )
-      ).thenReturn(
-        Future.successful(true)
-      )
+      val application = buildApplication(userAnswers, AffinityGroup.Organisation)
 
-      val application =
-        applicationBuilder(
-          userAnswers = Some(userAnswers),
-          AffinityGroup.Organisation
-        )
-          .overrides(
-            bind[AuditService]
-              .toInstance(mockAuditService)
-          )
-          .build()
+      mockClearSession(userAnswers)
 
       running(application) {
-        val request =
-          FakeRequest(
-            GET,
-            routes.RegistrationConfirmationController
-              .onPageLoad()
-              .url
-          )
-
-        val result =
-          route(application, request).value
-
-        val view =
-          application.injector
-            .instanceOf[RegistrationConfirmationView]
+        val request = FakeRequest(GET, registrationConfirmationRoute)
+        val result  = route(application, request).value
+        val view    = application.injector.instanceOf[RegistrationConfirmationView]
 
         status(result) mustEqual OK
 
         contentAsString(result) mustEqual
-          view(
-            subscriptionId.value
-          )(
-            request,
-            messages(application)
-          ).toString
+          view(subscriptionId.value, firstContactEmail, None)(request, messages(application)).toString
+
+        verify(mockAuditService).sendCreateRegistration(
+          eqTo(userAnswers),
+          eqTo(subscriptionId),
+          eqTo(AffinityGroup.Organisation)
+        )(any())
+
+        auditPromise.isCompleted mustBe false
       }
     }
   }

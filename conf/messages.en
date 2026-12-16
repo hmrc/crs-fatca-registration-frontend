@@ -657,14 +657,18 @@ organisationSecondContactPhone.change.hidden = Change second contact telephone n
 
 registrationConfirmation.title = Registration successful
 registrationConfirmation.heading = Registration successful
+registrationConfirmation.panel = Your CRS and FATCA user ID
+registrationConfirmation.para.1 = You can use your CRS and FATCA user ID if you need to email {0} to recover lost sign-in details.
+registrationConfirmation.para.oneContact = We have also sent a confirmation email to {0}.
+registrationConfirmation.para.twoContacts = We have also sent a confirmation email to {0} and {1}.
 registrationConfirmation.subheading.1 = What you should do next
-registrationConfirmation.para.1 = To send CRS and FATCA reports, you must {0}.
-registrationConfirmation.para.2 = You will need to provide your CRS and FATCA user ID in every file you send to HMRC.
+registrationConfirmation.para.2 = To send CRS and FATCA reports, you must {0}.
 registrationConfirmation.subheading.2 = Before you go
 registrationConfirmation.para.3 = Your feedback helps us make our service better.
 registrationConfirmation.para.4 = {0} to share your feedback on this service.
 registrationConfirmation.link.survey = Take a short survey
 registrationConfirmation.link.addFI = add a financial institution
+registrationConfirmation.link.enquiries = aeoi.enquiries@hmrc.gov.uk
 
 detailsUpdated.title = Contact details updated
 detailsUpdated.heading = Contact details updated

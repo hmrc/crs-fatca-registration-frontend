@@ -17,7 +17,9 @@
 package controllers
 
 import controllers.actions.*
-import pages.SubscriptionIDPage
+import models.UserAnswers
+import pages.changeContactDetails.OrganisationSecondContactEmailPage
+import pages.{ContactEmailPage, IndContactEmailPage, SecondContactEmailPage, SubscriptionIDPage}
 import play.api.i18n.{I18nSupport, MessagesApi}
 import play.api.libs.json.Json
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
@@ -43,15 +45,36 @@ class RegistrationConfirmationController @Inject() (
 
   def onPageLoad: Action[AnyContent] = standardActionSets.identifiedWithoutEnrolmentCheckAndWithoutRedirect() async {
     implicit request =>
+      val firstContactEmail  = extractFirstContactEmail(request.userAnswers)
+      val secondContactEmail = extractSecondContactEmail(request.userAnswers)
+
       for {
         subscriptionId <- Future.successful(request.userAnswers.get(SubscriptionIDPage))
         clearSession   <- sessionRepository.set(request.userAnswers.copy(data = Json.obj()))
-      } yield (subscriptionId, clearSession) match {
-        case (Some(fatcaId), true) =>
+      } yield (subscriptionId, firstContactEmail, clearSession) match {
+        case (Some(fatcaId), Some(email), true) =>
           auditService.sendCreateRegistration(request.userAnswers, fatcaId, request.affinityGroup)
-          Ok(view(fatcaId.value))
+          Ok(view(fatcaId.value, email, secondContactEmail))
+
         case _ => Ok(errorView(routes.IndexController.onPageLoad.url))
       }
   }
+
+  private def extractFirstContactEmail(userAnswers: UserAnswers): Option[String] =
+    userAnswers
+      .get(ContactEmailPage)
+      .orElse(userAnswers.get(IndContactEmailPage))
+      .flatMap(optionalNonEmpty)
+
+  private def extractSecondContactEmail(userAnswers: UserAnswers): Option[String] =
+    userAnswers
+      .get(OrganisationSecondContactEmailPage)
+      .orElse(userAnswers.get(SecondContactEmailPage))
+      .flatMap(optionalNonEmpty)
+
+  private def optionalNonEmpty(value: String): Option[String] =
+    Option(value)
+      .map(_.trim)
+      .filter(_.nonEmpty)
 
 }
