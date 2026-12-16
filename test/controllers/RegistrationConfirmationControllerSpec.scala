@@ -371,7 +371,7 @@ class RegistrationConfirmationControllerSpec
         SubscriptionID("FATCA123456")
 
       val userAnswers =
-        orgWithId.arbitrary.sample.value
+        emptyUserAnswers
           .withPage(
             SubscriptionIDPage,
             subscriptionId
