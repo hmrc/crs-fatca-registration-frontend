@@ -71,7 +71,7 @@ class EmailConnector @Inject() (
             }
         }
         .recover {
-          case t: Throwable =>
+          case _: Throwable =>
             logger.error("EmailConnector: Unable to connect to Email Service")
             Left(InternalServerError)
         }

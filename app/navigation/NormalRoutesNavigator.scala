@@ -142,12 +142,17 @@ trait NormalRoutesNavigator extends Logging {
           controllers.routes.CheckYourAnswersController.onPageLoad()
         )
 
-    case ReviewContactDetailsPage    => reviewContactDetailsNavigation
-    case PrimaryContactNamePage      => primaryContactNameNavigation
-    case PrimaryContactEmailPage     => primaryContactEmailNavigation
-    case PrimaryContactHavePhonePage => primaryContactHavePhoneNavigation
-    case PrimaryContactPhonePage     => primaryContactPhoneNavigation
-    case _                           => _ => routes.IndexController.onPageLoad
+    case ReviewContactDetailsPage          => reviewContactDetailsNavigation
+    case PrimaryContactNamePage            => primaryContactNameNavigation
+    case PrimaryContactEmailPage           => primaryContactEmailNavigation
+    case PrimaryContactHavePhonePage       => primaryContactHavePhoneNavigation
+    case PrimaryContactPhonePage           => primaryContactPhoneNavigation
+    case ProvideHaveSecondContactPage      => provideHaveSecondContactNavigation
+    case ProvideSecondContactNamePage      => provideSecondContactNamePageNavigation
+    case ProvideSecondContactEmailPage     => provideSecondContactEmailPageNavigation
+    case ProvideSecondContactHavePhonePage => provideSecondContactHavePhonePageNavigation
+    case ProvideSecondContactPhonePage     => provideSecondContactPhonePageNavigation
+    case _                                 => _ => routes.IndexController.onPageLoad
   }
 
   private def addressLookupNavigation(mode: Mode)(ua: UserAnswers): Call =
@@ -261,8 +266,7 @@ trait NormalRoutesNavigator extends Logging {
   private def reviewContactDetailsNavigation(ua: UserAnswers): Call =
     ua.get(ReviewContactDetailsPage) match {
       case Some(ReviewContactDetailsPageWrapper(true, _)) =>
-        // TODO [DAC6-4614] Navigate to /provide-contact/have-second-contact page
-        controllers.routes.PageUnavailableController.onPageLoad()
+        controllers.provideContactDetails.routes.ProvideHaveSecondContactController.onPageLoad(NormalMode)
       case Some(ReviewContactDetailsPageWrapper(false, _)) =>
         controllers.provideContactDetails.routes.PrimaryContactNameController.onPageLoad(NormalMode)
       case None => controllers.routes.JourneyRecoveryController.onPageLoad()
@@ -285,14 +289,48 @@ trait NormalRoutesNavigator extends Logging {
       case Some(true) =>
         controllers.provideContactDetails.routes.PrimaryContactPhoneController.onPageLoad(NormalMode)
       case Some(false) =>
-        // TODO [DAC6-4614] Navigate to /provide-contact/have-second-contact
-        controllers.routes.PageUnavailableController.onPageLoad()
+        controllers.provideContactDetails.routes.ProvideHaveSecondContactController.onPageLoad(NormalMode)
       case None => controllers.routes.JourneyRecoveryController.onPageLoad()
     }
 
   private def primaryContactPhoneNavigation(ua: UserAnswers): Call =
     ua.get(PrimaryContactPhonePage).fold(controllers.routes.JourneyRecoveryController.onPageLoad()) {
-      _ => // TODO [DAC6-4614] Navigate to /provide-contact/have-second-contact
+      _ => controllers.provideContactDetails.routes.ProvideHaveSecondContactController.onPageLoad(NormalMode)
+    }
+
+  private def provideHaveSecondContactNavigation(ua: UserAnswers): Call =
+    ua.get(ProvideHaveSecondContactPage) match {
+      case Some(true) =>
+        controllers.provideContactDetails.routes.ProvideSecondContactNameController.onPageLoad(NormalMode)
+      case Some(false) => // TODO DAC6-4615 /provide-contact/check-answers
+        controllers.routes.PageUnavailableController.onPageLoad()
+      case None => controllers.routes.JourneyRecoveryController.onPageLoad()
+    }
+
+  private def provideSecondContactNamePageNavigation(ua: UserAnswers): Call =
+    ua.get(ProvideSecondContactNamePage).fold(controllers.routes.JourneyRecoveryController.onPageLoad()) {
+      _ =>
+        controllers.provideContactDetails.routes.ProvideSecondContactEmailController.onPageLoad(NormalMode)
+    }
+
+  private def provideSecondContactEmailPageNavigation(ua: UserAnswers): Call =
+    ua.get(ProvideSecondContactEmailPage).fold(controllers.routes.JourneyRecoveryController.onPageLoad()) {
+      _ =>
+        controllers.provideContactDetails.routes.ProvideSecondContactHavePhoneController.onPageLoad(NormalMode)
+    }
+
+  private def provideSecondContactHavePhonePageNavigation(ua: UserAnswers): Call =
+    ua.get(ProvideSecondContactHavePhonePage) match {
+      case Some(true) =>
+        controllers.provideContactDetails.routes.ProvideSecondContactPhoneController.onPageLoad(NormalMode)
+      case Some(false) => // TODO DAC6-4615 /provide-contact/check-answers
+        controllers.routes.PageUnavailableController.onPageLoad()
+      case None => controllers.routes.JourneyRecoveryController.onPageLoad()
+    }
+
+  private def provideSecondContactPhonePageNavigation(ua: UserAnswers): Call =
+    ua.get(ProvideSecondContactPhonePage).fold(controllers.routes.JourneyRecoveryController.onPageLoad()) {
+      _ => // TODO DAC6-4615 /provide-contact/check-answers
         controllers.routes.PageUnavailableController.onPageLoad()
     }
 

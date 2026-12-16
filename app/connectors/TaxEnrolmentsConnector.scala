@@ -54,7 +54,7 @@ class TaxEnrolmentsConnector @Inject() (
             Right(responseMessage.status)
           case responseMessage if is4xx(responseMessage.status) =>
             Left(UnableToCreateEnrolmentError)
-          case responseMessage =>
+          case _ =>
             Left(ServiceUnavailableError)
         }
         .recover {
