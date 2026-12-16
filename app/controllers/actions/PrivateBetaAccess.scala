@@ -18,7 +18,6 @@ package controllers.actions
 
 import config.FrontendAppConfig
 import controllers.routes
-import models.UserAnswers
 import pages.PrivateBetaAccessCodePage
 import play.api.mvc.Result
 import play.api.mvc.Results.Redirect
@@ -32,26 +31,11 @@ class PrivateBetaAccess @Inject() (
   sessionRepository: SessionRepository
 )(implicit ec: ExecutionContext) {
 
-  private def key(userId: String): String =
-    s"registration-private-beta-$userId"
-
-  def remember(userId: String): Future[Boolean] =
-    for {
-      updatedAnswers <- Future.fromTry(
-        UserAnswers(key(userId))
-          .set(PrivateBetaAccessCodePage, config.privateBetaPassword)
-      )
-      saved <- sessionRepository.set(updatedAnswers)
-    } yield saved
-
-  def clear(userId: String): Future[Boolean] =
-    sessionRepository.clear(key(userId))
-
   def isAuthorisedPrivateBetaUser(userId: String): Future[Boolean] =
     if (!config.privateBetaEnabled) {
       Future.successful(true)
     } else {
-      sessionRepository.get(key(userId)).map {
+      sessionRepository.get(userId).map {
         _.exists(
           _.get(PrivateBetaAccessCodePage).contains(config.privateBetaPassword)
         )
