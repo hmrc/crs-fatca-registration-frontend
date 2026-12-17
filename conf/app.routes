@@ -4,7 +4,7 @@
 
 GET         /                                                                    controllers.IndexController.onPageLoad
 
-GET         /private-beta                                                        controllers.PrivateBetaController.onPageLoad(password: Option[String] ?= None)
+GET         /private-beta                                                        controllers.PrivateBetaController.onPageLoad(password: String)
 GET         /problem/service-unavailable                                         controllers.PrivateBetaController.unavailable()
 
 GET         /assets/*file                                                        controllers.Assets.versioned(path="/public", file: Asset)

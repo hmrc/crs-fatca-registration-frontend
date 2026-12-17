@@ -53,9 +53,6 @@ class AuthenticatedIdentifierAction @Inject() (
   override def apply(redirect: Boolean = true): ActionBuilder[IdentifierRequest, AnyContent] with ActionFunction[Request, IdentifierRequest] =
     new AuthenticatedIdentifierActionWithRegime(authConnector, config, privateBetaAccess, parser, redirect)
 
-  override def forSignOut: ActionBuilder[IdentifierRequest, AnyContent] =
-    new AuthenticatedIdentifierActionWithRegime(authConnector, config, privateBetaAccess, parser, redirect = false, signOut = true)
-
 }
 
 class AuthenticatedIdentifierActionWithRegime @Inject() (
