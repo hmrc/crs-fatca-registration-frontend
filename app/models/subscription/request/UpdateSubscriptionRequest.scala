@@ -19,6 +19,17 @@ package models.subscription.request
 import models.subscription.response.DisplaySubscriptionResponse
 import models.{IdentifierType, UserAnswers}
 import pages.changeContactDetails.{OrganisationHaveSecondContactPage, OrganisationSecondContactNamePage}
+import pages.provideContactDetails.{
+  PrimaryContactEmailPage,
+  PrimaryContactHavePhonePage,
+  PrimaryContactNamePage,
+  PrimaryContactPhonePage,
+  ProvideHaveSecondContactPage,
+  ProvideSecondContactEmailPage,
+  ProvideSecondContactHavePhonePage,
+  ProvideSecondContactNamePage,
+  ProvideSecondContactPhonePage
+}
 import play.api.Logging
 import play.api.libs.json.{Json, Writes}
 import utils.UserAnswersHelper
@@ -50,6 +61,44 @@ object UpdateSubscriptionRequest extends UserAnswersHelper with Logging {
           OrganisationDetails(name),
           userAnswers
         )
+      case _ => None
+    }
+
+    primaryContact map {
+      primaryContact =>
+        UpdateSubscriptionRequest(
+          IdentifierType.ZCRF,
+          displaySubscriptionResponse.subscriptionId.value,
+          response.crfaSubscriptionDetails.tradingName,
+          response.crfaSubscriptionDetails.gbUser,
+          primaryContact,
+          secondaryContact
+        )
+    }
+  }
+
+  def convertToRequestForMigrated(displaySubscriptionResponse: DisplaySubscriptionResponse, userAnswers: UserAnswers): Option[UpdateSubscriptionRequest] = {
+    val response = displaySubscriptionResponse.success
+
+    val primaryContact = for {
+      contactName     <- userAnswers.get(PrimaryContactNamePage)
+      email           <- userAnswers.get(PrimaryContactEmailPage)
+      havePhoneNumber <- userAnswers.get(PrimaryContactHavePhonePage)
+    } yield {
+      val phoneNumber = if (havePhoneNumber) userAnswers.get(PrimaryContactPhonePage) else None
+      ContactInformation(OrganisationDetails(contactName), email, phoneNumber)
+    }
+
+    val secondaryContact = userAnswers.get(ProvideHaveSecondContactPage) match {
+      case Some(true) =>
+        for {
+          contactName     <- userAnswers.get(ProvideSecondContactNamePage)
+          email           <- userAnswers.get(ProvideSecondContactEmailPage)
+          havePhoneNumber <- userAnswers.get(ProvideSecondContactHavePhonePage)
+        } yield {
+          val phoneNumber = if (havePhoneNumber) userAnswers.get(ProvideSecondContactPhonePage) else None
+          ContactInformation(OrganisationDetails(contactName), email, phoneNumber)
+        }
       case _ => None
     }
 

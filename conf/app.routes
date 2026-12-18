@@ -366,3 +366,8 @@ POST        /provide-contact/second-contact-phone                           cont
 
 GET         /provide-contact/change-second-contact-phone                    controllers.provideContactDetails.ProvideSecondContactPhoneController.onPageLoad(mode: Mode = CheckMode)
 POST        /provide-contact/change-second-contact-phone                    controllers.provideContactDetails.ProvideSecondContactPhoneController.onSubmit(mode: Mode = CheckMode)
+
+GET         /provide-contact/check-answers                       controllers.provideContactDetails.ProvideContactCheckAnswersController.onPageLoad()
+POST        /provide-contact/check-answers                       controllers.provideContactDetails.ProvideContactCheckAnswersController.onSubmit()
+
+GET         /provide-contact/details-updated                       controllers.provideContactDetails.DetailsUpdatedController.onPageLoad()

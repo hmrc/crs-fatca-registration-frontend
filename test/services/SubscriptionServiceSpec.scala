@@ -25,6 +25,7 @@ import generators.ModelGenerators
 import helpers.JsonFixtures.*
 import models.error.ApiError
 import models.error.ApiError.*
+import models.error.ServiceErrors.Other_Error
 import models.subscription.request.*
 import models.subscription.response.{DisplaySubscriptionResponse, IndividualRegistrationType, OrganisationRegistrationType}
 import models.{Address, Country, Name, ReporterType, SubscriptionID, UserAnswers, UserSubscription}
@@ -35,6 +36,13 @@ import org.scalacheck.Arbitrary.arbitrary
 import org.scalatestplus.scalacheck.ScalaCheckPropertyChecks
 import pages.*
 import pages.changeContactDetails.*
+import pages.provideContactDetails.{
+  PrimaryContactEmailPage,
+  PrimaryContactHavePhonePage,
+  PrimaryContactNamePage,
+  PrimaryContactPhonePage,
+  ProvideHaveSecondContactPage
+}
 import play.api.inject.bind
 import repositories.SubscriptionRepository
 import uk.gov.hmrc.auth.core.AffinityGroup
@@ -550,6 +558,57 @@ class SubscriptionServiceSpec extends SpecBase with ScalaCheckPropertyChecks wit
         forAll(arbitrary[DisplaySubscriptionResponse]) {
           subscriptionResponse =>
             service.checkIfOrgContactDetailsHasChanged(subscriptionResponse, emptyUserAnswers) mustBe None
+        }
+      }
+    }
+
+    "updateMigratedContactDetails" - {
+
+      "must return Some(SuccessfulContactDetailsUpdate) for MigratedType" in {
+        forAll(arbitrary[DisplaySubscriptionResponse], arbitrary[OrganisationDetails], validPhoneNumber(PhoneNumberLength)) {
+          (subscription, organisationDetails, contactPhoneNumber) =>
+            val subscriptionResponse = subscription
+              .modify(_.success.crfaSubscriptionDetails.primaryContact.contactInformation).setTo(organisationDetails)
+              .modify(_.success.crfaSubscriptionDetails.secondaryContact).setTo(None)
+
+            val userAnswers = emptyUserAnswers
+              .withPage(PrimaryContactNamePage, name.fullName)
+              .withPage(PrimaryContactEmailPage, subscription.success.crfaSubscriptionDetails.primaryContact.email)
+              .withPage(PrimaryContactHavePhonePage, true)
+              .withPage(PrimaryContactPhonePage, contactPhoneNumber)
+              .withPage(ProvideHaveSecondContactPage, false)
+
+            when(mockSubscriptionConnector.readSubscription(any[ReadSubscriptionRequest])(any[HeaderCarrier](), any[ExecutionContext]()))
+              .thenReturn(Future.successful(Some(subscriptionResponse)))
+            when(mockSubscriptionConnector.updateSubscription(any())(any[HeaderCarrier](), any[ExecutionContext]()))
+              .thenReturn(Future.successful(true))
+
+            val result = service.updateMigratedContactDetails(userAnswers, subscriptionId).futureValue
+            result mustBe ()
+        }
+      }
+
+      "must return Other_Error for MigratedType" in {
+        forAll(arbitrary[DisplaySubscriptionResponse], arbitrary[OrganisationDetails], validPhoneNumber(PhoneNumberLength)) {
+          (subscription, organisationDetails, contactPhoneNumber) =>
+            val subscriptionResponse = subscription
+              .modify(_.success.crfaSubscriptionDetails.primaryContact.contactInformation).setTo(organisationDetails)
+              .modify(_.success.crfaSubscriptionDetails.secondaryContact).setTo(None)
+
+            val userAnswers = emptyUserAnswers
+              .withPage(PrimaryContactNamePage, name.fullName)
+              .withPage(PrimaryContactEmailPage, subscription.success.crfaSubscriptionDetails.primaryContact.email)
+              .withPage(PrimaryContactHavePhonePage, true)
+              .withPage(PrimaryContactPhonePage, contactPhoneNumber)
+              .withPage(ProvideHaveSecondContactPage, false)
+
+            when(mockSubscriptionConnector.readSubscription(any[ReadSubscriptionRequest])(any[HeaderCarrier](), any[ExecutionContext]()))
+              .thenReturn(Future.successful(Some(subscriptionResponse)))
+            when(mockSubscriptionConnector.updateSubscription(any())(any[HeaderCarrier](), any[ExecutionContext]()))
+              .thenReturn(Future.successful(false))
+
+            val result = service.updateMigratedContactDetails(userAnswers, subscriptionId)
+            result.failed.futureValue mustBe Other_Error
         }
       }
     }
