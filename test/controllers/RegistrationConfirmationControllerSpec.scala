@@ -306,7 +306,7 @@ class RegistrationConfirmationControllerSpec
 
       val subscriptionId = SubscriptionID("FATCA123456")
 
-      val userAnswers = orgWithId.arbitrary.sample.value
+      val userAnswers = emptyUserAnswers
         .copy(data = Json.obj())
         .withPage(SubscriptionIDPage, subscriptionId)
         .withPage(ContactEmailPage, firstContactEmail)

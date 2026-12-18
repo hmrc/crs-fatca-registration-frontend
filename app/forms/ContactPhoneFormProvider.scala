@@ -16,20 +16,21 @@
 
 package forms
 
-import javax.inject.Inject
 import forms.mappings.Mappings
 import play.api.data.Form
 import utils.RegexConstants
+
+import javax.inject.Inject
 
 class ContactPhoneFormProvider @Inject() extends Mappings with RegexConstants {
 
   private val maxLength = 24
 
-  def apply(): Form[String] =
+  def apply(invalidKey: String = "contactPhone.error.invalid"): Form[String] =
     Form(
       "value" -> validatedText(
         "contactPhone.error.required",
-        "contactPhone.error.invalid",
+        invalidKey,
         "contactPhone.error.length",
         digitsAndWhiteSpaceOnly,
         maxLength

@@ -74,7 +74,7 @@ class ControllerHelper @Inject() (
         ).flatten
 
         val _ = emailService.sendEmails(possibleEmailAddresses).leftMap {
-          error =>
+          _ =>
             logger.warn("ControllerHelper Failed to send email, ignoring failure")
         }
 

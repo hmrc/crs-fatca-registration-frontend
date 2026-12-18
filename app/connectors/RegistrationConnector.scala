@@ -63,7 +63,7 @@ class RegistrationConnector @Inject() (val config: FrontendAppConfig, val http: 
           case responseMessage if is2xx(responseMessage.status) =>
             Right(responseMessage.json.as[RegistrationWithIDResponse])
           case responseMessage =>
-            handleError(responseMessage, endpoint)
+            handleError(responseMessage)
         }
     }
 
@@ -92,16 +92,16 @@ class RegistrationConnector @Inject() (val config: FrontendAppConfig, val http: 
               logger.warn(s"Error in registration with $endpoint: safeId is missing.")
               Left(NotFoundError)
           }
-        case responseMessage => handleError(responseMessage, endpoint)
+        case responseMessage => handleError(responseMessage)
       }
 
-  def handleError[A](responseMessage: HttpResponse, endpoint: URL): Either[ApiError, A] =
+  private def handleError[A](responseMessage: HttpResponse): Either[ApiError, A] =
     responseMessage.status match {
       case NOT_FOUND =>
         Left(NotFoundError)
       case BAD_REQUEST =>
         Left(BadRequestError)
-      case responseMessage =>
+      case _ =>
         Left(ServiceUnavailableError)
     }
 

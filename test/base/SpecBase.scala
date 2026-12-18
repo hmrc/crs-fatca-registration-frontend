@@ -72,7 +72,7 @@ trait SpecBase
   final val mockAddressLookupConnector                     = mock[AddressLookupConnector]
   final val mockCtUtrRetrievalAction: CtUtrRetrievalAction = mock[CtUtrRetrievalAction]
 
-  def emptyUserAnswers: UserAnswers = UserAnswers(UserAnswersId, Json.obj(), Instant.now(fixedClock))
+  def emptyUserAnswers: UserAnswers = UserAnswers(userAnswersId, Json.obj(), Instant.now(fixedClock))
 
   protected def retrieveNoData(): Unit =
     when(mockDataRetrievalAction.apply()).thenReturn(new FakeDataRetrievalAction(None))

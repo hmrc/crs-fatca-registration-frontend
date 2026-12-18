@@ -17,15 +17,15 @@
 package controllers
 
 import config.FrontendAppConfig
-import controllers.actions.PrivateBetaAccess
+import models.UserAnswers
+import pages.PrivateBetaAccessCodePage
 import play.api.i18n.I18nSupport
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
+import repositories.SessionRepository
 import uk.gov.hmrc.auth.core.*
 import uk.gov.hmrc.auth.core.retrieve.v2.Retrievals
 import uk.gov.hmrc.auth.core.retrieve.~
-import uk.gov.hmrc.http.HeaderCarrier
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
-import uk.gov.hmrc.play.http.HeaderCarrierConverter
 import views.html.ServiceUnavailableView
 
 import javax.inject.Inject
@@ -35,47 +35,37 @@ class PrivateBetaController @Inject() (
   val controllerComponents: MessagesControllerComponents,
   override val authConnector: AuthConnector,
   config: FrontendAppConfig,
-  privateBetaAccess: PrivateBetaAccess,
+  sessionRepository: SessionRepository,
   view: ServiceUnavailableView
 )(implicit ec: ExecutionContext)
     extends FrontendBaseController
     with AuthorisedFunctions
     with I18nSupport {
 
-  def onPageLoad(password: Option[String]): Action[AnyContent] = Action.async {
+  def onPageLoad(password: String): Action[AnyContent] = Action.async {
     implicit request =>
-
-      implicit val hc: HeaderCarrier =
-        HeaderCarrierConverter.fromRequestAndSession(request, request.session)
-
       if (!config.privateBetaEnabled) {
         Future.successful(Redirect(routes.IndexController.onPageLoad))
-      } else if (
-        config.privateBetaPassword.trim.isEmpty ||
-        !password.contains(config.privateBetaPassword)
-      ) {
-        Future.successful(Redirect(routes.PrivateBetaController.unavailable()))
       } else {
         authorised().retrieve(Retrievals.internalId and Retrievals.allEnrolments) {
 
-          case Some(_) ~ enrolments
+          case _ ~ enrolments
               if enrolments.enrolments.exists(_.key == config.enrolmentKey) =>
             Future.successful(
               Redirect(
                 s"${config.crsFatcaFIManagementFrontendUrl}/private-beta",
-                Map("password" -> Seq(config.privateBetaPassword))
+                Map("password" -> Seq(password))
               )
             )
 
           case Some(internalId) ~ _ =>
-            privateBetaAccess.remember(internalId).map {
-              case true  => Redirect(routes.IndexController.onPageLoad)
-              case false => Redirect(routes.PrivateBetaController.unavailable())
-            }
-
-          case _ =>
-            Future.successful(Redirect(routes.PrivateBetaController.unavailable()))
-
+            for {
+              updatedAnswers <- Future.fromTry(
+                UserAnswers(internalId)
+                  .set(PrivateBetaAccessCodePage, password)
+              )
+              _ <- sessionRepository.set(updatedAnswers)
+            } yield Redirect(routes.IndexController.onPageLoad)
         } recover {
           case _: NoActiveSession =>
             Redirect(config.loginUrl, Map("continue" -> Seq(config.loginContinueUrl)))
