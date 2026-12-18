@@ -18,6 +18,7 @@ package controllers.actions
 
 import config.FrontendAppConfig
 import controllers.routes
+import models.UserAnswers
 import pages.PrivateBetaAccessCodePage
 import play.api.mvc.Result
 import play.api.mvc.Results.Redirect
@@ -40,6 +41,20 @@ class PrivateBetaAccess @Inject() (
           _.get(PrivateBetaAccessCodePage).contains(config.privateBetaPassword)
         )
       }
+    }
+
+  def savePrivateBetaAccess(userId: String, password: String): Future[Boolean] =
+    if (password.nonEmpty && password == config.privateBetaPassword) {
+      for {
+        existingAnswers <- sessionRepository.get(userId)
+        updatedAnswers <- Future.fromTry(
+          existingAnswers.getOrElse(UserAnswers(userId))
+            .set(PrivateBetaAccessCodePage, password)
+        )
+        saved <- sessionRepository.set(updatedAnswers)
+      } yield saved
+    } else {
+      Future.successful(false)
     }
 
   def check(userId: String)(block: => Future[Result]): Future[Result] =
