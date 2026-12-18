@@ -69,7 +69,10 @@ class PrivateBetaController @Inject() (
             } yield Redirect(routes.IndexController.onPageLoad)
         } recover {
           case _: NoActiveSession =>
-            Redirect(config.loginUrl, Map("continue" -> Seq(config.loginContinueUrl)))
+            val continueUrl = java.net.URI.create(config.loginContinueUrl)
+              .resolve(routes.PrivateBetaController.onPageLoad(password).url)
+              .toString
+            Redirect(config.loginUrl, Map("continue" -> Seq(continueUrl)))
 
           case _: AuthorisationException =>
             Redirect(routes.UnauthorisedController.onPageLoad)
