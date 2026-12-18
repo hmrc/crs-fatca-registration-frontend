@@ -48,8 +48,10 @@ class DetailsUpdatedControllerSpec extends SpecBase {
 
     "must return OK and the correct view for a GET" in {
 
-      val primaryEmail = "test@test.com"
-      val ua           = emptyUserAnswers.withPage(PrimaryContactEmailPage, primaryEmail)
+      val primaryEmail   = "test@test.com"
+      val secondaryEmail = "test2@test.com"
+      val emails         = s"$primaryEmail and $secondaryEmail"
+      val ua             = emptyUserAnswers.withPage(PrimaryContactEmailPage, primaryEmail)
       when(mockSessionRepository.get(any())).thenReturn(Future.successful(Some(ua)))
       val application = applicationBuilder(userAnswers = Some(ua))
         .overrides(bind[SubscriptionIdRetrievalAction].toInstance(mockSubscriptionIdRetrievalAction))
@@ -57,12 +59,16 @@ class DetailsUpdatedControllerSpec extends SpecBase {
 
       running(application) {
         val request = FakeRequest(GET, controllers.provideContactDetails.routes.DetailsUpdatedController.onPageLoad().url)
-        val view    = application.injector.instanceOf[DetailsUpdatedView]
+          .withSession(
+            "primaryContact"   -> primaryEmail,
+            "secondaryContact" -> secondaryEmail
+          )
+        val view = application.injector.instanceOf[DetailsUpdatedView]
 
         val result = route(application, request).value
 
         status(result) mustEqual OK
-        contentAsString(result) mustEqual view(primaryEmail)(request, messages(application)).toString
+        contentAsString(result) mustEqual view(emails)(request, messages(application)).toString
 
         val page = Jsoup.parse(contentAsString(result))
         page.getElementsContainingText("Manage your CRS and FATCA reports").toString

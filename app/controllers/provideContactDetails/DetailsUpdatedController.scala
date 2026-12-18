@@ -37,15 +37,15 @@ class DetailsUpdatedController @Inject() (
 
   def onPageLoad: Action[AnyContent] = standardActionSets.subscriptionIdWithChangeDetailsRetrievalForOrgOrAgent() {
     implicit request =>
-      request.userAnswers.get(PrimaryContactEmailPage) match {
+      request.session.get("primaryContact") match {
         case Some(email) =>
-          val emails = request.userAnswers.get(ProvideSecondContactEmailPage)
+          val emails = request.session.get("secondaryContact")
             .fold(email)(
               secondary => s"$email and $secondary"
             )
           Ok(view(emails))
         case None =>
-          logger.error("Primary contact details are not present")
+          logger.error("Primary contact email is not present in session")
           Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
       }
   }

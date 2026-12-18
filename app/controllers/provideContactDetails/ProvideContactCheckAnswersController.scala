@@ -18,8 +18,22 @@ package controllers.provideContactDetails
 
 import controllers.Execution.trampoline
 import controllers.actions.*
+import pages.QuestionPage
+import pages.provideContactDetails.{
+  PrimaryContactEmailPage,
+  PrimaryContactHavePhonePage,
+  PrimaryContactNamePage,
+  PrimaryContactPhonePage,
+  ProvideHaveSecondContactPage,
+  ProvideSecondContactEmailPage,
+  ProvideSecondContactHavePhonePage,
+  ProvideSecondContactNamePage,
+  ProvideSecondContactPhonePage,
+  ReviewContactDetailsPage
+}
 import play.api.i18n.{I18nSupport, MessagesApi}
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
+import repositories.SessionRepository
 import services.SubscriptionService
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
 import viewmodels.govuk.all.SummaryListViewModel
@@ -28,12 +42,15 @@ import viewmodels.provideContactDetails.CheckAnswersViewModel
 import views.html.ProvideContactCheckAnswersView
 
 import javax.inject.Inject
+import scala.concurrent.Future
+import scala.util.Try
 
 class ProvideContactCheckAnswersController @Inject() (
   override val messagesApi: MessagesApi,
   standardActionSets: StandardActionSets,
   val controllerComponents: MessagesControllerComponents,
   subscriptionService: SubscriptionService,
+  sessionRepository: SessionRepository,
   view: ProvideContactCheckAnswersView
 ) extends FrontendBaseController with I18nSupport {
 
@@ -47,10 +64,38 @@ class ProvideContactCheckAnswersController @Inject() (
   def onSubmit(): Action[AnyContent] =
     standardActionSets.subscriptionIdWithChangeDetailsRetrievalForOrgOrAgent().async {
       implicit request =>
-        subscriptionService.updateMigratedContactDetails(request.userAnswers, request.subscriptionId)
-          .map(
-            _ => Redirect(controllers.provideContactDetails.routes.DetailsUpdatedController.onPageLoad())
-          )
+
+        val primaryEmail   = request.userAnswers.get(PrimaryContactEmailPage)
+        val secondaryEmail = request.userAnswers.get(ProvideSecondContactEmailPage)
+
+        val pagesToRemove: Seq[QuestionPage[?]] = Seq(
+          ReviewContactDetailsPage,
+          PrimaryContactNamePage,
+          PrimaryContactEmailPage,
+          PrimaryContactHavePhonePage,
+          PrimaryContactPhonePage,
+          ProvideHaveSecondContactPage,
+          ProvideSecondContactNamePage,
+          ProvideSecondContactEmailPage,
+          ProvideSecondContactHavePhonePage,
+          ProvideSecondContactPhonePage
+        )
+
+        for {
+          _ <- subscriptionService.updateMigratedContactDetails(request.userAnswers, request.subscriptionId)
+          updatedUA <- Future.fromTry {
+            pagesToRemove.foldLeft(Try(request.userAnswers)) {
+              (result, page) =>
+                result.flatMap(_.remove(page))
+            }
+          }
+          _ <- sessionRepository.set(updatedUA)
+        } yield
+          val sessionValues = primaryEmail.map("primaryContact" -> _).toSeq ++
+            secondaryEmail.map("secondaryContact" -> _).toSeq
+          Redirect(controllers.provideContactDetails.routes.DetailsUpdatedController.onPageLoad())
+            .addingToSession(sessionValues*)
+
     }
 
 }

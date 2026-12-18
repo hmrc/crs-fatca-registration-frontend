@@ -85,6 +85,7 @@ class ProvideContactCheckAnswersControllerSpec extends SpecBase {
         .withPage(ProvideHaveSecondContactPage, false)
       when(mockSessionRepository.get(any())).thenReturn(Future.successful(Some(ua)))
       when(mockService.updateMigratedContactDetails(any(), any())(any(), any())).thenReturn(Future.successful(()))
+      when(mockSessionRepository.set(any())).thenReturn(Future.successful(true))
 
       val application = applicationBuilder(userAnswers = Some(ua)).overrides(
         bind[SubscriptionIdRetrievalAction].toInstance(mockSubscriptionIdRetrievalAction),
