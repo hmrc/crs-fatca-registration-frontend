@@ -60,8 +60,9 @@ class PrivateBetaController @Inject() (
 
           case Some(internalId) ~ _ =>
             for {
+              existingAnswers <- sessionRepository.get(internalId)
               updatedAnswers <- Future.fromTry(
-                UserAnswers(internalId)
+                existingAnswers.getOrElse(UserAnswers(internalId))
                   .set(PrivateBetaAccessCodePage, password)
               )
               _ <- sessionRepository.set(updatedAnswers)
