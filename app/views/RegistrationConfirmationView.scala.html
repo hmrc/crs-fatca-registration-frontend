@@ -1,5 +1,5 @@
 @*
- * Copyright 2024 HM Revenue & Customs
+ * Copyright 2026 HM Revenue & Customs
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -18,36 +18,48 @@
 @import config.FrontendAppConfig
 
 @this(
-        layout: templates.Layout,
-        govukButton: GovukButton,
-        govukPanel: GovukPanel,
-        para: Paragraph,
-        heading: Heading,
-        link: Link,
-        appConfig: FrontendAppConfig
+  layout: templates.Layout,
+  govukPanel: GovukPanel,
+  para: Paragraph,
+  heading: Heading,
+  link: Link,
+  appConfig: FrontendAppConfig
 )
 
-@(fatcaId: String)(implicit request: Request[_], messages: Messages)
+@(fatcaId: String, firstContactEmail: String, secondContactEmail: Option[String])(implicit request: Request[_], messages: Messages)
 
 @addFILink = {@link(appConfig.addFinancialInstitutionUrl, messages("registrationConfirmation.link.addFI"))}
 @surveyLink = {@link(appConfig.exitSurveyUrl, messages("registrationConfirmation.link.survey"))}
+@enquiriesLink = {@link("mailto:aeoi.enquiries@hmrc.gov.uk", messages("registrationConfirmation.link.enquiries"))}
+
+@panelContent = {
+    @messages("registrationConfirmation.panel")<br>
+    <b>@fatcaId</b>
+}
 
 @layout(pageTitle = titleNoForm(messages("registrationConfirmation.title")), showBackLink = false) {
 
     @govukPanel(Panel(
         title = Text(messages("registrationConfirmation.heading")),
-        content = HtmlContent(s"Your CRS and FATCA user ID \n <b>$fatcaId</b>")
+        content = HtmlContent(panelContent)
+    ))
 
-        )
-    )
+    @para(Html(messages("registrationConfirmation.para.1", enquiriesLink)))
+
+    @secondContactEmail match {
+        case Some(email) => {
+            @para(HtmlFormat.escape(messages("registrationConfirmation.para.twoContacts", firstContactEmail, email)))
+        }
+        case None => {
+            @para(HtmlFormat.escape(messages("registrationConfirmation.para.oneContact", firstContactEmail)))
+        }
+    }
 
     @heading(messages("registrationConfirmation.subheading.1"), "m", "h2")
-    @para(Html(messages("registrationConfirmation.para.1",addFILink)))
-    @para(Html(messages("registrationConfirmation.para.2")))
+    @para(Html(messages("registrationConfirmation.para.2", addFILink)))
 
     @heading(messages("registrationConfirmation.subheading.2"), "m", "h2")
     @para(Html(messages("registrationConfirmation.para.3")))
     @para(Html(messages("registrationConfirmation.para.4", surveyLink)))
-
 
 }
