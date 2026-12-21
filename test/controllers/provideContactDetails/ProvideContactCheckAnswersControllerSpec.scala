@@ -103,6 +103,27 @@ class ProvideContactCheckAnswersControllerSpec extends SpecBase {
 
     }
 
+    "must redirect JourneyRecovery page when primary email not present" in {
+
+      val ua = emptyUserAnswers.withPage(PrimaryContactNamePage, "testname")
+
+      when(mockSessionRepository.get(any())).thenReturn(Future.successful(Some(ua)))
+
+      val application = applicationBuilder(userAnswers = Some(ua)).overrides(
+        bind[SubscriptionIdRetrievalAction].toInstance(mockSubscriptionIdRetrievalAction)
+      ).build()
+
+      running(application) {
+        val request = FakeRequest(POST, controllers.provideContactDetails.routes.ProvideContactCheckAnswersController.onSubmit().url)
+
+        val result = route(application, request).value
+
+        status(result) mustEqual SEE_OTHER
+        redirectLocation(result).value mustEqual controllers.routes.JourneyRecoveryController.onPageLoad().url
+      }
+
+    }
+
   }
 
 }

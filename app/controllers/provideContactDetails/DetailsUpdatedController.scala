@@ -17,7 +17,7 @@
 package controllers.provideContactDetails
 
 import controllers.actions.*
-import pages.provideContactDetails.{PrimaryContactEmailPage, ProvideSecondContactEmailPage}
+import pages.provideContactDetails.UpdatedContactDetailsPage
 import play.api.Logging
 import play.api.i18n.{I18nSupport, MessagesApi}
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
@@ -37,15 +37,15 @@ class DetailsUpdatedController @Inject() (
 
   def onPageLoad: Action[AnyContent] = standardActionSets.subscriptionIdWithChangeDetailsRetrievalForOrgOrAgent() {
     implicit request =>
-      request.session.get("primaryContact") match {
-        case Some(email) =>
-          val emails = request.session.get("secondaryContact")
-            .fold(email)(
-              secondary => s"$email and $secondary"
+      request.userAnswers.get(UpdatedContactDetailsPage) match {
+        case Some(contacts) =>
+          val emails = contacts.secondaryEmail
+            .fold(contacts.primaryEmail)(
+              secondary => s"${contacts.primaryEmail} and $secondary"
             )
           Ok(view(emails))
         case None =>
-          logger.error("Primary contact email is not present in session")
+          logger.error("Primary contact email is not present in user answers")
           Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
       }
   }

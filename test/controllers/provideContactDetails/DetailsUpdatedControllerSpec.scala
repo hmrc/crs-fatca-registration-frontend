@@ -19,11 +19,12 @@ package controllers.provideContactDetails
 import base.SpecBase
 import controllers.actions.{FakeSubscriptionIdRetrievalAction, SubscriptionIdRetrievalAction}
 import helpers.JsonFixtures.subscriptionId
+import models.UpdatedContactDetails
 import models.subscription.response.OrganisationRegistrationType
 import org.jsoup.Jsoup
 import org.mockito.ArgumentMatchers.any
 import org.mockito.MockitoSugar.{reset, when}
-import pages.provideContactDetails.PrimaryContactEmailPage
+import pages.provideContactDetails.{PrimaryContactEmailPage, UpdatedContactDetailsPage}
 import play.api.inject.bind
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
@@ -51,7 +52,7 @@ class DetailsUpdatedControllerSpec extends SpecBase {
       val primaryEmail   = "test@test.com"
       val secondaryEmail = "test2@test.com"
       val emails         = s"$primaryEmail and $secondaryEmail"
-      val ua             = emptyUserAnswers.withPage(PrimaryContactEmailPage, primaryEmail)
+      val ua             = emptyUserAnswers.withPage(UpdatedContactDetailsPage, UpdatedContactDetails(primaryEmail, Some(secondaryEmail)))
       when(mockSessionRepository.get(any())).thenReturn(Future.successful(Some(ua)))
       val application = applicationBuilder(userAnswers = Some(ua))
         .overrides(bind[SubscriptionIdRetrievalAction].toInstance(mockSubscriptionIdRetrievalAction))
@@ -59,10 +60,7 @@ class DetailsUpdatedControllerSpec extends SpecBase {
 
       running(application) {
         val request = FakeRequest(GET, controllers.provideContactDetails.routes.DetailsUpdatedController.onPageLoad().url)
-          .withSession(
-            "primaryContact"   -> primaryEmail,
-            "secondaryContact" -> secondaryEmail
-          )
+
         val view = application.injector.instanceOf[DetailsUpdatedView]
 
         val result = route(application, request).value

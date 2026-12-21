@@ -18,19 +18,10 @@ package controllers.provideContactDetails
 
 import controllers.Execution.trampoline
 import controllers.actions.*
+import models.UpdatedContactDetails
 import pages.QuestionPage
-import pages.provideContactDetails.{
-  PrimaryContactEmailPage,
-  PrimaryContactHavePhonePage,
-  PrimaryContactNamePage,
-  PrimaryContactPhonePage,
-  ProvideHaveSecondContactPage,
-  ProvideSecondContactEmailPage,
-  ProvideSecondContactHavePhonePage,
-  ProvideSecondContactNamePage,
-  ProvideSecondContactPhonePage,
-  ReviewContactDetailsPage
-}
+import pages.provideContactDetails.*
+import play.api.Logging
 import play.api.i18n.{I18nSupport, MessagesApi}
 import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
 import repositories.SessionRepository
@@ -52,7 +43,7 @@ class ProvideContactCheckAnswersController @Inject() (
   subscriptionService: SubscriptionService,
   sessionRepository: SessionRepository,
   view: ProvideContactCheckAnswersView
-) extends FrontendBaseController with I18nSupport {
+) extends FrontendBaseController with I18nSupport with Logging {
 
   def onPageLoad: Action[AnyContent] = standardActionSets.subscriptionIdWithChangeDetailsRetrievalForOrgOrAgent() {
     implicit request =>
@@ -64,37 +55,40 @@ class ProvideContactCheckAnswersController @Inject() (
   def onSubmit(): Action[AnyContent] =
     standardActionSets.subscriptionIdWithChangeDetailsRetrievalForOrgOrAgent().async {
       implicit request =>
+        request.userAnswers.get(PrimaryContactEmailPage) match {
+          case Some(primaryEmail) =>
+            val secondaryEmail = request.userAnswers.get(ProvideSecondContactEmailPage)
 
-        val primaryEmail   = request.userAnswers.get(PrimaryContactEmailPage)
-        val secondaryEmail = request.userAnswers.get(ProvideSecondContactEmailPage)
+            val pagesToRemove: Seq[QuestionPage[?]] = Seq(
+              ReviewContactDetailsPage,
+              PrimaryContactNamePage,
+              PrimaryContactEmailPage,
+              PrimaryContactHavePhonePage,
+              PrimaryContactPhonePage,
+              ProvideHaveSecondContactPage,
+              ProvideSecondContactNamePage,
+              ProvideSecondContactEmailPage,
+              ProvideSecondContactHavePhonePage,
+              ProvideSecondContactPhonePage
+            )
 
-        val pagesToRemove: Seq[QuestionPage[?]] = Seq(
-          ReviewContactDetailsPage,
-          PrimaryContactNamePage,
-          PrimaryContactEmailPage,
-          PrimaryContactHavePhonePage,
-          PrimaryContactPhonePage,
-          ProvideHaveSecondContactPage,
-          ProvideSecondContactNamePage,
-          ProvideSecondContactEmailPage,
-          ProvideSecondContactHavePhonePage,
-          ProvideSecondContactPhonePage
-        )
-
-        for {
-          _ <- subscriptionService.updateMigratedContactDetails(request.userAnswers, request.subscriptionId)
-          updatedUA <- Future.fromTry {
-            pagesToRemove.foldLeft(Try(request.userAnswers)) {
-              (result, page) =>
-                result.flatMap(_.remove(page))
-            }
-          }
-          _ <- sessionRepository.set(updatedUA)
-        } yield
-          val sessionValues = primaryEmail.map("primaryContact" -> _).toSeq ++
-            secondaryEmail.map("secondaryContact" -> _).toSeq
-          Redirect(controllers.provideContactDetails.routes.DetailsUpdatedController.onPageLoad())
-            .addingToSession(sessionValues*)
+            for {
+              _ <- subscriptionService.updateMigratedContactDetails(request.userAnswers, request.subscriptionId)
+              cleanedUA <- Future.fromTry {
+                pagesToRemove.foldLeft(Try(request.userAnswers)) {
+                  (result, page) =>
+                    result.flatMap(_.remove(page))
+                }
+              }
+              updatedUA <- Future.fromTry(
+                cleanedUA.set(UpdatedContactDetailsPage, UpdatedContactDetails(primaryEmail, secondaryEmail))
+              )
+              _ <- sessionRepository.set(updatedUA)
+            } yield Redirect(controllers.provideContactDetails.routes.DetailsUpdatedController.onPageLoad())
+          case None =>
+            logger.error("Primary Email Details not present in User Answer")
+            Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
+        }
 
     }
 
