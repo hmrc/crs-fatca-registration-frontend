@@ -262,6 +262,23 @@ object JsonFixtures extends TestValues {
       |  }
       |}""".stripMargin
 
+  val requestCouldNotBeProcessedResponse_error_code_001: String =
+    """
+      |{
+      |  "errorDetail": {
+      |    "errorCode": "503",
+      |    "errorMessage": "Request could not be processed",
+      |    "source": "Back End",
+      |    "sourceFaultDetail": {
+      |      "detail": [
+      |        "001 - Request could not be processed"
+      |      ]
+      |    },
+      |    "timestamp": "2026-11-30T11:12:07.088779759Z",
+      |    "correlationId": "9a155eaf-fe15-4611-be19-aa2fa99cc598"
+      |  }
+      |}""".stripMargin
+
   val badRequestResponse: String =
     """
       |{
