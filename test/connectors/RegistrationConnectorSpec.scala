@@ -145,6 +145,14 @@ class RegistrationConnectorSpec extends SpecBase with WireMockServerHandler with
         result.value.futureValue mustBe Left(ServiceUnavailableError)
       }
 
+      "return 503 and NOT_FOUND when remote server returns a 503 with error code 001 and error message 'Request could not be processed'" in {
+
+        stubResponse("/individual/nino", SERVICE_UNAVAILABLE, requestCouldNotBeProcessedResponse_error_code_001)
+
+        val result = connector.withIndividualNino(registrationWithIndividualIDPayload)
+        result.value.futureValue mustBe Left(NotFoundError)
+      }
+
     }
 
     "when calling withOrganisationUtr" - {
