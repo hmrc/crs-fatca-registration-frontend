@@ -16,12 +16,22 @@
 
 package pages.provideContactDetails
 
+import models.UserAnswers
 import pages.QuestionPage
 import play.api.libs.json.JsPath
+
+import scala.util.Try
 
 object PrimaryContactHavePhonePage extends QuestionPage[Boolean] {
 
   override def path: JsPath = JsPath \ toString
 
   override def toString: String = "primaryContactHavePhone"
+
+  override def cleanup(value: Option[Boolean], userAnswers: UserAnswers): Try[UserAnswers] =
+    value match {
+      case Some(false) => userAnswers.remove(PrimaryContactPhonePage)
+      case _           => super.cleanup(value, userAnswers)
+    }
+
 }
