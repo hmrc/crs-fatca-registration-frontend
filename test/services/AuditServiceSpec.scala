@@ -23,12 +23,12 @@ import models.audit.AuditResult.{AuditFailed, AuditNotSent, AuditSent}
 import models.audit.{CreateRegistrationAuditRequest, UpdateContactDetailsAuditRequest}
 import models.subscription.request.{ContactInformation, IndividualDetails, OrganisationDetails, UpdateSubscriptionRequest}
 import models.subscription.response.DisplaySubscriptionResponse
-import models.{Address, Country, Name, ReporterType, SubscriptionID, UserAnswers}
+import models.{Address, Country, Name, ReporterType, SubscriptionID, UniqueTaxpayerReference, UserAnswers}
 import org.mockito.ArgumentCaptor
-import org.mockito.ArgumentMatchers.{any, eq => mEq}
+import org.mockito.ArgumentMatchers.{any, eq as mEq}
 import org.mockito.MockitoSugar.{never, reset, verify, when}
 import org.scalacheck.Arbitrary
-import pages._
+import pages.*
 import play.api.http.Status.NO_CONTENT
 import play.api.libs.json.Json
 import uk.gov.hmrc.auth.core.AffinityGroup
@@ -415,14 +415,7 @@ class AuditServiceSpec
       }
 
       "must send the correct audit event for an organisation with ID" in {
-
-        val generatedUserAnswers =
-          sampleUserAnswers(orgWithId)
-
-        val utr =
-          generatedUserAnswers
-            .get(WhatIsYourUTRPage)
-            .value
+        val utr = UniqueTaxpayerReference("1234567890")
 
         val userAnswers =
           emptyUserAnswers
@@ -568,14 +561,7 @@ class AuditServiceSpec
       }
 
       "must send CTAutomatched when an auto matched UTR is present" in {
-
-        val generatedUserAnswers =
-          sampleUserAnswers(orgWithId)
-
-        val utr =
-          generatedUserAnswers
-            .get(WhatIsYourUTRPage)
-            .value
+        val utr = UniqueTaxpayerReference("1234567890")
 
         val userAnswers =
           emptyUserAnswers
@@ -633,14 +619,7 @@ class AuditServiceSpec
       }
 
       "must send OrgWithID for a UK sole trader with a UTR" in {
-
-        val generatedUserAnswers =
-          sampleUserAnswers(orgWithId)
-
-        val utr =
-          generatedUserAnswers
-            .get(WhatIsYourUTRPage)
-            .value
+        val utr = UniqueTaxpayerReference("1234567890")
 
         val userAnswers =
           emptyUserAnswers
