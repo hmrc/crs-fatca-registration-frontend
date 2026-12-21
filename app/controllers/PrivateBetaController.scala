@@ -60,15 +60,17 @@ class PrivateBetaController @Inject() (
 
           case Some(internalId) ~ _ =>
             for {
+              existingAnswers <- sessionRepository.get(internalId)
               updatedAnswers <- Future.fromTry(
-                UserAnswers(internalId)
+                existingAnswers.getOrElse(UserAnswers(internalId))
                   .set(PrivateBetaAccessCodePage, password)
               )
               _ <- sessionRepository.set(updatedAnswers)
             } yield Redirect(routes.IndexController.onPageLoad)
         } recover {
           case _: NoActiveSession =>
-            Redirect(config.loginUrl, Map("continue" -> Seq(config.loginContinueUrl)))
+            val continueUrl = routes.PrivateBetaController.onPageLoad(password).url
+            Redirect(config.loginUrl, Map("continue" -> Seq(continueUrl)))
 
           case _: AuthorisationException =>
             Redirect(routes.UnauthorisedController.onPageLoad)

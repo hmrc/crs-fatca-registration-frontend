@@ -45,8 +45,9 @@ class IndexController @Inject() (
     implicit request =>
       request.utr match {
         case Some(utr) =>
-          val userAnswers = UserAnswers(request.userId, lastUpdated = Instant.now(clock))
           for {
+            existingAnswers <- sessionRepository.get(request.userId)
+            userAnswers = existingAnswers.getOrElse(UserAnswers(request.userId, lastUpdated = Instant.now(clock)))
             autoMatchedUserAnswers <- Future.fromTry(userAnswers.set(AutoMatchedUTRPage, utr))
             result <- sessionRepository.set(autoMatchedUserAnswers) map {
               case true =>

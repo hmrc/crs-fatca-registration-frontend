@@ -85,32 +85,37 @@ class SubscriptionIdRetrievalActionExtractor @Inject() (
     authorised(AuthProviders(GovernmentGateway) and ConfidenceLevel.L50)
       .retrieve(Retrievals.internalId and Retrievals.allEnrolments and Retrievals.affinityGroup) {
         case Some(internalId) ~ enrolments ~ Some(affinityGroup) =>
-          privateBetaAccess.check(internalId) {
-            getSubscriptionId(enrolments) match {
-              case Some(subscriptionId) =>
-                subscriptionService.getSubscription(SubscriptionID(subscriptionId)).flatMap {
-                  case Some(subscription) =>
-                    (requiredRegistrationType, subscription.registrationType) match {
-                      case (Some(OrganisationRegistrationType), IndividualRegistrationType) =>
-                        Future.successful(Redirect(controllers.changeContactDetails.routes.ChangeIndividualContactDetailsController.onPageLoad()))
+          checkPrivateBetaAccess(internalId, request).flatMap {
+            case false =>
+              Future.successful(Redirect(routes.PrivateBetaController.unavailable()))
 
-                      case (Some(IndividualRegistrationType), OrganisationRegistrationType) =>
-                        Future.successful(Redirect(controllers.changeContactDetails.routes.ChangeOrganisationContactDetailsController.onPageLoad()))
+            case true =>
+              getSubscriptionId(enrolments) match {
+                case Some(subscriptionId) =>
+                  subscriptionService.getSubscription(SubscriptionID(subscriptionId)).flatMap {
+                    case Some(subscription) =>
+                      (requiredRegistrationType, subscription.registrationType) match {
+                        case (Some(OrganisationRegistrationType), IndividualRegistrationType) =>
+                          Future.successful(Redirect(controllers.changeContactDetails.routes.ChangeIndividualContactDetailsController.onPageLoad()))
 
-                      case _ =>
-                        block(DataRequestWithSubscriptionId(request, internalId, affinityGroup, SubscriptionID(subscriptionId)))
-                    }
+                        case (Some(IndividualRegistrationType), OrganisationRegistrationType) =>
+                          Future.successful(Redirect(controllers.changeContactDetails.routes.ChangeOrganisationContactDetailsController.onPageLoad()))
 
-                  case None =>
-                    val errorMessage = s"User is enrolled but we can't retrieve subscription: $subscriptionId"
-                    logger.warn(errorMessage)
-                    throw new Exception(errorMessage)
-                }
+                        case _ =>
+                          block(DataRequestWithSubscriptionId(request, internalId, affinityGroup, SubscriptionID(subscriptionId)))
+                      }
 
-              case None =>
-                Future.successful(Redirect(routes.IndexController.onPageLoad))
-            }
+                    case None =>
+                      val errorMessage = s"User is enrolled but we can't retrieve subscription: $subscriptionId"
+                      logger.warn(errorMessage)
+                      throw new Exception(errorMessage)
+                  }
+
+                case None =>
+                  Future.successful(Redirect(routes.IndexController.onPageLoad))
+              }
           }
+
         case _ =>
           val msg = "Unable to retrieve internal id or affinity group"
           logger.warn(msg)
@@ -120,6 +125,24 @@ class SubscriptionIdRetrievalActionExtractor @Inject() (
         Redirect(config.loginUrl, Map("continue" -> Seq(config.loginContinueUrl)))
       case _: AuthorisationException =>
         Redirect(routes.UnauthorisedController.onPageLoad)
+    }
+  }
+
+  private def checkPrivateBetaAccess(userId: String, request: RequestHeader): Future[Boolean] = {
+    val changeContactUrls = Set(
+      controllers.changeContactDetails.routes.ChangeOrganisationContactDetailsController.onPageLoad().url,
+      controllers.changeContactDetails.routes.ChangeIndividualContactDetailsController.onPageLoad().url
+    )
+
+    if (config.privateBetaEnabled && request.method == "GET" && changeContactUrls.contains(request.path)) {
+      request.getQueryString("password") match {
+        case Some(password) =>
+          privateBetaAccess.savePrivateBetaAccess(userId, password)
+        case None =>
+          privateBetaAccess.isAuthorisedPrivateBetaUser(userId)
+      }
+    } else {
+      privateBetaAccess.isAuthorisedPrivateBetaUser(userId)
     }
   }
 

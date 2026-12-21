@@ -78,6 +78,7 @@ class PrivateBetaControllerSpec extends SpecBase {
 
       "must save private beta access and redirect to the index page when the password is correct and the user is not enrolled" in {
         val application = privateBetaApplication(new FakePrivateBetaAuthConnector())
+        when(mockSessionRepository.get(any())).thenReturn(Future.successful(None))
         when(mockSessionRepository.set(any())).thenReturn(Future.successful(true))
         running(application) {
           val request = FakeRequest(GET, routes.PrivateBetaController.onPageLoad(password).url)

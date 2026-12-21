@@ -27,7 +27,9 @@ import repositories.SessionRepository
 import services.AuditService
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
 import views.html.{PageUnavailableView, RegistrationConfirmationView}
-
+import config.FrontendAppConfig
+import models.UserAnswers
+import pages.PrivateBetaAccessCodePage
 import javax.inject.Inject
 import scala.concurrent.{ExecutionContext, Future}
 
@@ -38,7 +40,8 @@ class RegistrationConfirmationController @Inject() (
   val controllerComponents: MessagesControllerComponents,
   view: RegistrationConfirmationView,
   errorView: PageUnavailableView,
-  auditService: AuditService
+  auditService: AuditService,
+  appConfig: FrontendAppConfig
 )(implicit ec: ExecutionContext)
     extends FrontendBaseController
     with I18nSupport {
@@ -50,7 +53,7 @@ class RegistrationConfirmationController @Inject() (
 
       for {
         subscriptionId <- Future.successful(request.userAnswers.get(SubscriptionIDPage))
-        clearSession   <- sessionRepository.set(request.userAnswers.copy(data = Json.obj()))
+        clearSession   <- clearRegistrationAnswers(request.userAnswers)
       } yield (subscriptionId, firstContactEmail, clearSession) match {
         case (Some(fatcaId), Some(email), true) =>
           auditService.sendCreateRegistration(request.userAnswers, fatcaId, request.affinityGroup)
@@ -58,6 +61,18 @@ class RegistrationConfirmationController @Inject() (
 
         case _ => Ok(errorView(routes.IndexController.onPageLoad.url))
       }
+  }
+
+  private def clearRegistrationAnswers(userAnswers: UserAnswers): Future[Boolean] = {
+    val clearedAnswers = userAnswers.copy(data = Json.obj())
+
+    userAnswers.get(PrivateBetaAccessCodePage) match {
+      case Some(password) if appConfig.privateBetaEnabled =>
+        Future.fromTry(clearedAnswers.set(PrivateBetaAccessCodePage, password))
+          .flatMap(sessionRepository.set)
+      case _ =>
+        sessionRepository.set(clearedAnswers)
+    }
   }
 
   private def extractFirstContactEmail(userAnswers: UserAnswers): Option[String] =

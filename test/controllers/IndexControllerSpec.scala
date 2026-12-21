@@ -64,7 +64,9 @@ class IndexControllerSpec extends ControllerMockFixtures {
       val userAnswersWithAutoMatchedUtr = emptyUserAnswers.set(AutoMatchedUTRPage, utr).success.value
 
       when(mockCtUtrRetrievalAction.apply()).thenReturn(new FakeCtUtrRetrievalAction(Option(utr)))
+      when(mockSessionRepository.get(any())).thenReturn(Future.successful(Some(emptyUserAnswers)))
       when(mockSessionRepository.set(mockitoEq(userAnswersWithAutoMatchedUtr))) thenReturn Future.successful(true)
+      retrieveUserAnswersData(emptyUserAnswers)
       retrieveUserAnswersData(emptyUserAnswers)
 
       val request = FakeRequest(GET, routes.IndexController.onPageLoad.url)
@@ -78,7 +80,9 @@ class IndexControllerSpec extends ControllerMockFixtures {
 
     "must return ThereIsAProblemPage for a GET when there is a CT UTR but call to session repository fails" in {
       when(mockCtUtrRetrievalAction.apply()).thenReturn(new FakeCtUtrRetrievalAction(Option(utr)))
+      when(mockSessionRepository.get(any())).thenReturn(Future.successful(None))
       when(mockSessionRepository.set(any())) thenReturn Future.successful(false)
+      retrieveUserAnswersData(emptyUserAnswers)
       retrieveUserAnswersData(emptyUserAnswers)
 
       val request = FakeRequest(GET, routes.IndexController.onPageLoad.url)
