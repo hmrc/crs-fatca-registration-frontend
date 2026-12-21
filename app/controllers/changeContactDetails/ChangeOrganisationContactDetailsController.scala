@@ -101,7 +101,20 @@ class ChangeOrganisationContactDetailsController @Inject() (
               logger.error("Unable to initiate UpdateContactDetails audit event", exception)
           }
 
-          sessionRepository.clear(request.userId)
+          if (frontendAppConfig.privateBetaEnabled) {
+            request.userAnswers.get(PrivateBetaAccessCodePage) match {
+              case Some(password) =>
+                Future.fromTry(
+                  UserAnswers(request.userId).set(PrivateBetaAccessCodePage, password)
+                ).flatMap(sessionRepository.set)
+
+              case None =>
+                sessionRepository.clear(request.userId)
+            }
+          } else {
+            sessionRepository.clear(request.userId)
+          }
+
           Redirect(controllers.routes.DetailsUpdatedController.onPageLoad())
 
         case None =>

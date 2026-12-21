@@ -22,6 +22,7 @@ import controllers.{routes, ContactDetailsMissingController}
 import models.requests.DataRequestWithUserAnswers
 import models.subscription.response.{DisplaySubscriptionResponse, IndividualRegistrationType}
 import models.{CheckMode, UserAnswers}
+import pages.PrivateBetaAccessCodePage
 import pages.changeContactDetails.ChangeContactDetailsInProgressPage
 import play.api.Logging
 import play.api.i18n.{I18nSupport, MessagesApi}
@@ -33,6 +34,7 @@ import utils.{ChangeIndividualContactDetailsHelper, CheckYourAnswersValidator}
 import viewmodels.govuk.summarylist.*
 import views.html.ThereIsAProblemView
 import views.html.changeContactDetails.ChangeIndividualContactDetailsView
+
 import scala.util.control.NonFatal
 import javax.inject.Inject
 import scala.concurrent.{ExecutionContext, Future}
@@ -99,7 +101,20 @@ class ChangeIndividualContactDetailsController @Inject() (
               logger.error("Unable to initiate UpdateContactDetails audit event", exception)
           }
 
-          sessionRepository.clear(request.userId)
+          if (frontendAppConfig.privateBetaEnabled) {
+            request.userAnswers.get(PrivateBetaAccessCodePage) match {
+              case Some(password) =>
+                Future.fromTry(
+                  UserAnswers(request.userId).set(PrivateBetaAccessCodePage, password)
+                ).flatMap(sessionRepository.set)
+
+              case None =>
+                sessionRepository.clear(request.userId)
+            }
+          } else {
+            sessionRepository.clear(request.userId)
+          }
+
           Redirect(controllers.routes.DetailsUpdatedController.onPageLoad())
 
         case None =>
