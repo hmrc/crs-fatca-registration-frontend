@@ -77,7 +77,7 @@ class ProvideContactCheckAnswersControllerSpec extends SpecBase {
       }
     }
 
-    "must redirect to JourneyRecovery Page when missing answer" in {
+    "must redirect to ThereIsAProblem Page when missing answer" in {
 
       val ua = emptyUserAnswers.withPage(PrimaryContactNamePage, "testname")
         .withPage(PrimaryContactEmailPage, "test@test.com")
@@ -96,7 +96,7 @@ class ProvideContactCheckAnswersControllerSpec extends SpecBase {
         val view = application.injector.instanceOf[ProvideContactCheckAnswersView]
 
         status(result) mustEqual SEE_OTHER
-        redirectLocation(result).value mustEqual controllers.routes.JourneyRecoveryController.onPageLoad().url
+        redirectLocation(result).value mustEqual controllers.routes.ThereIsAProblemController.onPageLoad().url
       }
     }
 
@@ -126,7 +126,7 @@ class ProvideContactCheckAnswersControllerSpec extends SpecBase {
 
     }
 
-    "must redirect JourneyRecovery page when primary email not present" in {
+    "must redirect ThereIsAProblem page when primary email not present" in {
 
       val ua = emptyUserAnswers.withPage(PrimaryContactNamePage, "testname")
 
@@ -142,7 +142,7 @@ class ProvideContactCheckAnswersControllerSpec extends SpecBase {
         val result = route(application, request).value
 
         status(result) mustEqual SEE_OTHER
-        redirectLocation(result).value mustEqual controllers.routes.JourneyRecoveryController.onPageLoad().url
+        redirectLocation(result).value mustEqual controllers.routes.ThereIsAProblemController.onPageLoad().url
       }
 
     }

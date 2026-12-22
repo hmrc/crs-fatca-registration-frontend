@@ -371,3 +371,5 @@ GET         /provide-contact/check-answers                       controllers.pro
 POST        /provide-contact/check-answers                       controllers.provideContactDetails.ProvideContactCheckAnswersController.onSubmit()
 
 GET         /provide-contact/details-updated                       controllers.provideContactDetails.DetailsUpdatedController.onPageLoad()
+
+GET        /problem/there-is-a-problem                       controllers.ThereIsAProblemController.onPageLoad()

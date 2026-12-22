@@ -51,7 +51,7 @@ class ProvideContactCheckAnswersController @Inject() (
       val missingPages = ProvideContactCheckAnswersValidator(request.userAnswers).validate
       if (missingPages.nonEmpty) {
         logger.error(s"Missing pages ${missingPages.mkString(",")}")
-        Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+        Redirect(controllers.routes.ThereIsAProblemController.onPageLoad())
       } else {
         val firstContactSummary  = SummaryListViewModel(CheckAnswersViewModel.firstContactRows(request.userAnswers)).withCssClass("govuk-!-margin-bottom-0")
         val secondContactSummary = SummaryListViewModel(CheckAnswersViewModel.secondContactRows(request.userAnswers)).withCssClass("govuk-!-margin-bottom-0")
@@ -94,7 +94,7 @@ class ProvideContactCheckAnswersController @Inject() (
             } yield Redirect(controllers.provideContactDetails.routes.DetailsUpdatedController.onPageLoad())
           case None =>
             logger.error("Primary Email Details not present in User Answer")
-            Future.successful(Redirect(controllers.routes.JourneyRecoveryController.onPageLoad()))
+            Future.successful(Redirect(controllers.routes.ThereIsAProblemController.onPageLoad()))
         }
 
     }
