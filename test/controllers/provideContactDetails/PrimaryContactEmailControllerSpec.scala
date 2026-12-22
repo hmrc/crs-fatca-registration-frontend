@@ -26,7 +26,6 @@ import navigation.{FakeNavigator, Navigator}
 import org.mockito.ArgumentMatchers.{any, eq as eqTo}
 import org.mockito.Mockito.verify
 import org.mockito.MockitoSugar.{reset, times, when}
-import pages.ContactEmailPage
 import pages.provideContactDetails.{PrimaryContactEmailPage, PrimaryContactNamePage}
 import play.api.http.Status.{BAD_REQUEST, OK, SEE_OTHER}
 import play.api.inject.bind

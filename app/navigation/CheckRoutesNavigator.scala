@@ -16,13 +16,24 @@
 
 package navigation
 
-import controllers.individual.routes._
-import controllers.organisation.routes._
-import controllers.routes._
+import controllers.individual.routes.*
+import controllers.organisation.routes.*
+import controllers.routes.*
 import models.ReporterType.{Individual, Sole}
-import models._
-import pages._
-import pages.changeContactDetails._
+import models.*
+import pages.*
+import pages.changeContactDetails.*
+import pages.provideContactDetails.{
+  PrimaryContactEmailPage,
+  PrimaryContactHavePhonePage,
+  PrimaryContactNamePage,
+  PrimaryContactPhonePage,
+  ProvideHaveSecondContactPage,
+  ProvideSecondContactEmailPage,
+  ProvideSecondContactHavePhonePage,
+  ProvideSecondContactNamePage,
+  ProvideSecondContactPhonePage
+}
 import play.api.Logging
 import play.api.libs.json.Reads
 import play.api.mvc.Call
@@ -150,8 +161,28 @@ trait CheckRoutesNavigator extends Logging {
     case IndividualEmailPage     => _ => controllers.changeContactDetails.routes.IndividualHavePhoneController.onPageLoad(CheckMode)
     case IndividualHavePhonePage => indContactHavePhoneRoutes()
     case IndividualPhonePage     => _ => controllers.changeContactDetails.routes.ChangeIndividualContactDetailsController.onPageLoad()
-
-    case _ => _ => CheckYourAnswersController.onPageLoad()
+    case PrimaryContactNamePage  => _ => controllers.provideContactDetails.routes.ProvideContactCheckAnswersController.onPageLoad()
+    case PrimaryContactEmailPage => _ => controllers.provideContactDetails.routes.ProvideContactCheckAnswersController.onPageLoad()
+    case PrimaryContactHavePhonePage => userAnswers =>
+        userAnswers.get(PrimaryContactHavePhonePage) match {
+          case Some(true) => controllers.provideContactDetails.routes.PrimaryContactPhoneController.onPageLoad(CheckMode)
+          case _          => controllers.provideContactDetails.routes.ProvideContactCheckAnswersController.onPageLoad()
+        }
+    case PrimaryContactPhonePage => _ => controllers.provideContactDetails.routes.ProvideContactCheckAnswersController.onPageLoad()
+    case ProvideHaveSecondContactPage => userAnswers =>
+        userAnswers.get(ProvideHaveSecondContactPage) match {
+          case Some(true) => controllers.provideContactDetails.routes.ProvideSecondContactNameController.onPageLoad(NormalMode)
+          case _          => controllers.provideContactDetails.routes.ProvideContactCheckAnswersController.onPageLoad()
+        }
+    case ProvideSecondContactNamePage  => _ => controllers.provideContactDetails.routes.ProvideContactCheckAnswersController.onPageLoad()
+    case ProvideSecondContactEmailPage => _ => controllers.provideContactDetails.routes.ProvideContactCheckAnswersController.onPageLoad()
+    case ProvideSecondContactHavePhonePage => userAnswers =>
+        userAnswers.get(ProvideSecondContactHavePhonePage) match {
+          case Some(true) => controllers.provideContactDetails.routes.ProvideSecondContactPhoneController.onPageLoad(CheckMode)
+          case _          => controllers.provideContactDetails.routes.ProvideContactCheckAnswersController.onPageLoad()
+        }
+    case ProvideSecondContactPhonePage => _ => controllers.provideContactDetails.routes.ProvideContactCheckAnswersController.onPageLoad()
+    case _                             => _ => CheckYourAnswersController.onPageLoad()
   }
 
   private def addressLookupRoutes()(ua: UserAnswers): Call =

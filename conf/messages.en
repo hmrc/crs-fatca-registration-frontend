@@ -730,3 +730,34 @@ provideContactPhone.heading = What is the phone number for {0}?
 provideContactPhone.invalid = Enter a phone number, like 01632 960 001, 07700 900 982 or +44 808 157 0192
 
 provideSecondContactName.heading = What is the name of the second person or team we should contact?
+provideContactCheckAnswers.title = Check your contact details for your organisation
+primaryContactName.checkYourAnswersLabel = First contact name
+primaryContactName.change.hidden = Change name
+primaryContactEmail.checkYourAnswersLabel = First contact email address
+primaryContactEmail.change.hidden = Change email address
+primaryContactHavePhone.checkYourAnswersLabel = Can we contact the first contact by phone?
+primaryContactHavePhone.change.hidden = Change if we can contact the first contact by phone
+primaryContactPhone.checkYourAnswersLabel = First contact phone number
+primaryContactPhone.change.hidden = Change first contact phone number
+provideHaveSecondContact.checkYourAnswersLabel = Do you have a second contact?
+provideHaveSecondContact.change.hidden = Change if you have a second contact
+provideSecondContactName.checkYourAnswersLabel = Second contact name
+provideSecondContactName.change.hidden = Change second contact name
+provideSecondContactEmail.checkYourAnswersLabel = Second contact email address
+provideSecondContactEmail.change.hidden = Change second contact email address
+provideSecondContactHavePhone.checkYourAnswersLabel = Can we contact the second contact by phone?
+provideSecondContactHavePhone.change.hidden = Change if we can contact the second contact by phone
+provideSecondContactPhone.checkYourAnswersLabel = Second contact phone number
+provideSecondContactPhone.change.hidden = Change second contact phone number
+provideContactCheckAnswers.heading = Check your contact details for your organisation
+provideContactCheckAnswers.subheading.1 = First contact
+provideContactCheckAnswers.subheading.2 = Second contact
+provideContactCheckAnswers.subheading.3 = Now send your updated contact details
+provideContactCheckAnswers.p1 = By sending these details, you are confirming that the information is correct and complete to the best of your knowledge.
+provideContactCheckAnswers.button = Confirm and send
+
+
+provideContactDetailsUpdated.title = Contact details updated
+provideContactDetailsUpdated.heading = Contact details updated
+provideContactDetailsUpdated.p1 = We will use your latest details if we need to contact you. We have also sent a confirmation email to {0}.
+provideContactDetailsUpdated.link.text = Manage your CRS and FATCA reports

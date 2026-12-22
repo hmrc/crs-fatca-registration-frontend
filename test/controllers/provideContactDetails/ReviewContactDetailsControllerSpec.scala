@@ -21,6 +21,7 @@ import controllers.actions.{FakeSubscriptionIdRetrievalAction, SubscriptionIdRet
 import forms.provideContactDetails.ProvideContactDetailsYesNoProvider
 import generators.ModelGenerators
 import helpers.JsonFixtures.subscriptionId
+import models.subscription.request.fullName
 import models.subscription.response.{DisplaySubscriptionResponse, OrganisationRegistrationType}
 import models.{NormalMode, ReviewContactDetailsPageWrapper}
 import navigation.{FakeNavigator, Navigator}
@@ -29,7 +30,13 @@ import org.mockito.Mockito.verify
 import org.mockito.MockitoSugar.{reset, times, when}
 import org.scalacheck.Arbitrary.arbitrary
 import org.scalatestplus.mockito.MockitoSugar
-import pages.provideContactDetails.ReviewContactDetailsPage
+import pages.provideContactDetails.{
+  PrimaryContactEmailPage,
+  PrimaryContactHavePhonePage,
+  PrimaryContactNamePage,
+  PrimaryContactPhonePage,
+  ReviewContactDetailsPage
+}
 import play.api.http.Status.{BAD_REQUEST, INTERNAL_SERVER_ERROR, OK, SEE_OTHER}
 import play.api.inject.bind
 import play.api.test.FakeRequest
@@ -163,9 +170,16 @@ class ReviewContactDetailsControllerSpec extends SpecBase with MockitoSugar with
           val request = FakeRequest(POST, reviewContactDetailsRoute)
             .withFormUrlEncodedBody(("value", "true"))
 
-          val expectedUserAnswers = emptyUserAnswers.withPage(
+          val uaWithoutPhone = emptyUserAnswers.withPage(
             ReviewContactDetailsPage,
             ReviewContactDetailsPageWrapper(pageAnswer = true, primaryContactDetailsCache = Some(contactInformation))
+          )
+            .withPage(PrimaryContactNamePage, contactInformation.contactInformation.fullName)
+            .withPage(PrimaryContactEmailPage, contactInformation.email)
+            .withPage(PrimaryContactHavePhonePage, contactInformation.phone.isDefined)
+
+          val expectedUserAnswers = contactInformation.phone.fold(uaWithoutPhone)(
+            num => uaWithoutPhone.withPage(PrimaryContactPhonePage, num)
           )
 
           val result = route(application, request).value

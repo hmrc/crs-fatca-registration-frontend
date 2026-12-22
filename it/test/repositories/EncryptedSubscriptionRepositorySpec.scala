@@ -54,7 +54,7 @@ class EncryptedSubscriptionRepositorySpec
   private val userSubscription = UserSubscription("id", SubscriptionID("subscriptionID"), Instant.ofEpochSecond(1))
 
   private val mockAppConfig = mock[FrontendAppConfig]
-  when(mockAppConfig.subscriptionTtl) thenReturn 1
+  when(mockAppConfig.subscriptionTtl) thenReturn 1L
   when(mockAppConfig.mongoEncryptionEnabled) thenReturn true
 
   private val aesKey = {

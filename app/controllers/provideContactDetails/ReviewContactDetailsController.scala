@@ -18,9 +18,16 @@ package controllers.provideContactDetails
 
 import controllers.actions.StandardActionSets
 import forms.provideContactDetails.ProvideContactDetailsYesNoProvider
-import models.{Mode, ReviewContactDetailsPageWrapper}
+import models.subscription.request.{fullName, ContactInformation}
+import models.{Mode, ReviewContactDetailsPageWrapper, UserAnswers}
 import navigation.Navigator
-import pages.provideContactDetails.ReviewContactDetailsPage
+import pages.provideContactDetails.{
+  PrimaryContactEmailPage,
+  PrimaryContactHavePhonePage,
+  PrimaryContactNamePage,
+  PrimaryContactPhonePage,
+  ReviewContactDetailsPage
+}
 import play.api.Logging
 import play.api.data.Form
 import play.api.i18n.{I18nSupport, MessagesApi}
@@ -33,6 +40,7 @@ import views.html.provideContactDetails.ReviewContactDetailsView
 
 import javax.inject.Inject
 import scala.concurrent.{ExecutionContext, Future}
+import scala.util.Try
 
 class ReviewContactDetailsController @Inject() (
   override val messagesApi: MessagesApi,
@@ -78,13 +86,47 @@ class ReviewContactDetailsController @Inject() (
                   ReviewContactDetailsPage,
                   ReviewContactDetailsPageWrapper(value, if value then Some(contactInformation) else None)
                 ))
-                _ <- sessionRepository.set(updatedAnswers)
+                finalAnswers <-
+                  if value then
+                    updatePrimaryContactDetails(updatedAnswers, contactInformation)
+                  else
+                    Future.successful(updatedAnswers)
+
+                _ <- sessionRepository.set(finalAnswers)
               } yield Redirect(navigator.nextPage(ReviewContactDetailsPage, mode, updatedAnswers))
           )
         case None =>
           logger.error(s"ReviewContactDetailsController.onSubmit: Failed to retrieve subscription for ${request.subscriptionId.value}")
           Future.successful(InternalServerError(errorView()))
       }
+  }
+
+  private def updatePrimaryContactDetails(
+    userAnswers: UserAnswers,
+    contactInformation: ContactInformation
+  ): Future[UserAnswers] = {
+
+    val contactName  = contactInformation.contactInformation.fullName
+    val contactEmail = contactInformation.email
+    val contactPhone = contactInformation.phone
+
+    for {
+      uaWithName <- Future.fromTry(
+        userAnswers.set(PrimaryContactNamePage, contactName)
+      )
+      uaWithEmail <- Future.fromTry(
+        uaWithName.set(PrimaryContactEmailPage, contactEmail)
+      )
+      uaWithHavePhone <- Future.fromTry(
+        uaWithEmail.set(PrimaryContactHavePhonePage, contactPhone.isDefined)
+      )
+      mayBeWithPhone <- Future.fromTry(
+        contactPhone.fold(Try(uaWithHavePhone)) {
+          phone =>
+            uaWithHavePhone.set(PrimaryContactPhonePage, phone)
+        }
+      )
+    } yield mayBeWithPhone
   }
 
 }

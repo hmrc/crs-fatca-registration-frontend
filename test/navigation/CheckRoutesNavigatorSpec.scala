@@ -17,18 +17,29 @@
 package navigation
 
 import base.SpecBase
-import controllers.individual.routes._
-import controllers.organisation.routes._
+import controllers.individual.routes.*
+import controllers.organisation.routes.*
 import controllers.routes
 import generators.{Generators, UserAnswersGenerator}
-import helpers.JsonFixtures._
+import helpers.JsonFixtures.*
 import models.ReporterType.{Individual, LimitedCompany, Sole}
-import models._
+import models.*
 import org.scalacheck.Arbitrary.arbitrary
 import org.scalatest.prop.TableDrivenPropertyChecks
 import org.scalatestplus.scalacheck.ScalaCheckPropertyChecks
-import pages._
-import pages.changeContactDetails._
+import pages.*
+import pages.changeContactDetails.*
+import pages.provideContactDetails.{
+  PrimaryContactEmailPage,
+  PrimaryContactHavePhonePage,
+  PrimaryContactNamePage,
+  PrimaryContactPhonePage,
+  ProvideHaveSecondContactPage,
+  ProvideSecondContactEmailPage,
+  ProvideSecondContactHavePhonePage,
+  ProvideSecondContactNamePage,
+  ProvideSecondContactPhonePage
+}
 import uk.gov.hmrc.domain.Nino
 
 import java.time.LocalDate
@@ -951,6 +962,69 @@ class CheckRoutesNavigatorSpec extends SpecBase with TableDrivenPropertyChecks w
             .nextPage(IndividualPhonePage, CheckMode, emptyUserAnswers)
             .mustBe(controllers.changeContactDetails.routes.ChangeIndividualContactDetailsController.onPageLoad())
         }
+      }
+
+      "must go from PrimaryContactNamePage to ProvideContactCheckAnswersController" in {
+        navigator
+          .nextPage(PrimaryContactNamePage, CheckMode, emptyUserAnswers.withPage(PrimaryContactNamePage, "testName"))
+          .mustBe(controllers.provideContactDetails.routes.ProvideContactCheckAnswersController.onPageLoad())
+      }
+
+      "must go from PrimaryContactEmailPage to ProvideContactCheckAnswersController" in {
+        navigator
+          .nextPage(PrimaryContactEmailPage, CheckMode, emptyUserAnswers.withPage(PrimaryContactEmailPage, "testName@test.com"))
+          .mustBe(controllers.provideContactDetails.routes.ProvideContactCheckAnswersController.onPageLoad())
+      }
+      "must go from PrimaryContactHavePhonePage to ProvideContactCheckAnswersController" in {
+        navigator
+          .nextPage(PrimaryContactHavePhonePage, CheckMode, emptyUserAnswers.withPage(PrimaryContactHavePhonePage, false))
+          .mustBe(controllers.provideContactDetails.routes.ProvideContactCheckAnswersController.onPageLoad())
+      }
+      "must go from PrimaryContactHavePhonePage to PrimaryContactPhoneController" in {
+        navigator
+          .nextPage(PrimaryContactHavePhonePage, CheckMode, emptyUserAnswers.withPage(PrimaryContactHavePhonePage, true))
+          .mustBe(controllers.provideContactDetails.routes.PrimaryContactPhoneController.onPageLoad(CheckMode))
+      }
+      "must go from PrimaryContactPhonePage to ProvideContactCheckAnswersController" in {
+        navigator
+          .nextPage(PrimaryContactPhonePage, CheckMode, emptyUserAnswers.withPage(PrimaryContactPhonePage, "09887667887"))
+          .mustBe(controllers.provideContactDetails.routes.ProvideContactCheckAnswersController.onPageLoad())
+      }
+      "must go from ProvideHaveSecondContactPage to ProvideContactCheckAnswersController" in {
+        navigator
+          .nextPage(ProvideHaveSecondContactPage, CheckMode, emptyUserAnswers.withPage(ProvideHaveSecondContactPage, false))
+          .mustBe(controllers.provideContactDetails.routes.ProvideContactCheckAnswersController.onPageLoad())
+      }
+      "must go from ProvideHaveSecondContactPage to ProvideSecondContactNameController" in {
+        navigator
+          .nextPage(ProvideHaveSecondContactPage, CheckMode, emptyUserAnswers.withPage(ProvideHaveSecondContactPage, true))
+          .mustBe(controllers.provideContactDetails.routes.ProvideSecondContactNameController.onPageLoad(NormalMode))
+      }
+      "must go from ProvideSecondContactNamePage to ProvideContactCheckAnswersController" in {
+        navigator
+          .nextPage(ProvideSecondContactNamePage, CheckMode, emptyUserAnswers.withPage(ProvideSecondContactNamePage, "testName"))
+          .mustBe(controllers.provideContactDetails.routes.ProvideContactCheckAnswersController.onPageLoad())
+      }
+
+      "must go from ProvideSecondContactEmailPage to ProvideContactCheckAnswersController" in {
+        navigator
+          .nextPage(ProvideSecondContactEmailPage, CheckMode, emptyUserAnswers.withPage(ProvideSecondContactEmailPage, "testName@test.com"))
+          .mustBe(controllers.provideContactDetails.routes.ProvideContactCheckAnswersController.onPageLoad())
+      }
+      "must go from ProvideSecondContactHavePhonePage to ProvideContactCheckAnswersController" in {
+        navigator
+          .nextPage(ProvideSecondContactHavePhonePage, CheckMode, emptyUserAnswers.withPage(ProvideSecondContactHavePhonePage, false))
+          .mustBe(controllers.provideContactDetails.routes.ProvideContactCheckAnswersController.onPageLoad())
+      }
+      "must go from ProvideSecondContactHavePhonePage to PrimaryContactPhoneController" in {
+        navigator
+          .nextPage(ProvideSecondContactHavePhonePage, CheckMode, emptyUserAnswers.withPage(ProvideSecondContactHavePhonePage, true))
+          .mustBe(controllers.provideContactDetails.routes.ProvideSecondContactPhoneController.onPageLoad(CheckMode))
+      }
+      "must go from ProvideSecondContactPhonePage to ProvideContactCheckAnswersController" in {
+        navigator
+          .nextPage(ProvideSecondContactPhonePage, CheckMode, emptyUserAnswers.withPage(ProvideSecondContactPhonePage, "09887667887"))
+          .mustBe(controllers.provideContactDetails.routes.ProvideContactCheckAnswersController.onPageLoad())
       }
 
     }

@@ -21,6 +21,7 @@ import cats.implicits.catsStdInstancesForFuture
 import connectors.SubscriptionConnector
 import models.error.ApiError
 import models.error.ApiError.MandatoryInformationMissingError
+import models.error.ServiceErrors.Other_Error
 import models.matching.SafeId
 import models.subscription.request.*
 import models.subscription.response.*
@@ -95,6 +96,16 @@ class SubscriptionService @Inject() (val subscriptionConnector: SubscriptionConn
       contactSet: UserAnswers <-
         populateUserAnswersFromIndContactInfo[ChangeIndividualContactDetailsPages](userAnswers, responseDetail.crfaSubscriptionDetails.primaryContact)
     } yield contactSet
+
+  def updateMigratedContactDetails(userAnswers: UserAnswers, subscriptionId: SubscriptionID)(implicit hc: HeaderCarrier, ec: ExecutionContext): Future[Unit] = {
+    val buildRequest: (DisplaySubscriptionResponse, UserAnswers) => Option[UpdateSubscriptionRequest] = UpdateSubscriptionRequest.convertToRequestForMigrated
+    updateContactDetails(subscriptionId, userAnswers, buildRequest).flatMap {
+      case Some(_) => Future.successful(())
+      case None =>
+        logger.error("Unable to update contact details")
+        Future.failed(Other_Error)
+    }
+  }
 
   private def populateUserAnswersFromIndContactInfo[T <: ContactTypePage](
     userAnswers: UserAnswers,
@@ -236,15 +247,17 @@ class SubscriptionService @Inject() (val subscriptionConnector: SubscriptionConn
         buildRequest(original, userAnswers) match {
           case Some(updated) =>
             subscriptionConnector.updateSubscription(updated).map {
-              case true  => Some(SuccessfulContactDetailsUpdate(original, updated))
-              case false => None
+              case true => Some(SuccessfulContactDetailsUpdate(original, updated))
+              case false =>
+                logger.error("Unable to update contact details")
+                None
             }
           case None =>
-            logger.warn("updateContactDetails: failed to convert userAnswers to RequestDetailForUpdate")
+            logger.error("updateContactDetails: failed to convert userAnswers to RequestDetailForUpdate")
             Future.successful(None)
         }
       case None =>
-        logger.warn("updateContactDetails: readSubscription call failed to fetch data")
+        logger.error("updateContactDetails: readSubscription call failed to fetch data")
         Future.successful(None)
     }
 
