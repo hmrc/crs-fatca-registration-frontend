@@ -27,6 +27,7 @@ import play.api.mvc.{Action, AnyContent, MessagesControllerComponents}
 import repositories.SessionRepository
 import services.SubscriptionService
 import uk.gov.hmrc.play.bootstrap.frontend.controller.FrontendBaseController
+import utils.ProvideContactCheckAnswersValidator
 import viewmodels.govuk.all.SummaryListViewModel
 import viewmodels.govuk.summarylist.FluentSummaryList
 import viewmodels.provideContactDetails.CheckAnswersViewModel
@@ -47,9 +48,15 @@ class ProvideContactCheckAnswersController @Inject() (
 
   def onPageLoad: Action[AnyContent] = standardActionSets.subscriptionIdWithChangeDetailsRetrievalForOrgOrAgent() {
     implicit request =>
-      val firstContactSummary  = SummaryListViewModel(CheckAnswersViewModel.firstContactRows(request.userAnswers)).withCssClass("govuk-!-margin-bottom-0")
-      val secondContactSummary = SummaryListViewModel(CheckAnswersViewModel.secondContactRows(request.userAnswers)).withCssClass("govuk-!-margin-bottom-0")
-      Ok(view(firstContactSummary, secondContactSummary))
+      val missingPages = ProvideContactCheckAnswersValidator(request.userAnswers).validate
+      if (missingPages.nonEmpty) {
+        logger.error(s"Missing pages ${missingPages.mkString(",")}")
+        Redirect(controllers.routes.JourneyRecoveryController.onPageLoad())
+      } else {
+        val firstContactSummary  = SummaryListViewModel(CheckAnswersViewModel.firstContactRows(request.userAnswers)).withCssClass("govuk-!-margin-bottom-0")
+        val secondContactSummary = SummaryListViewModel(CheckAnswersViewModel.secondContactRows(request.userAnswers)).withCssClass("govuk-!-margin-bottom-0")
+        Ok(view(firstContactSummary, secondContactSummary))
+      }
   }
 
   def onSubmit(): Action[AnyContent] =

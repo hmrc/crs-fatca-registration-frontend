@@ -77,6 +77,29 @@ class ProvideContactCheckAnswersControllerSpec extends SpecBase {
       }
     }
 
+    "must redirect to JourneyRecovery Page when missing answer" in {
+
+      val ua = emptyUserAnswers.withPage(PrimaryContactNamePage, "testname")
+        .withPage(PrimaryContactEmailPage, "test@test.com")
+        .withPage(PrimaryContactHavePhonePage, false)
+      when(mockSessionRepository.get(any())).thenReturn(Future.successful(Some(ua)))
+
+      val application = applicationBuilder(userAnswers = Some(ua)).overrides(
+        bind[SubscriptionIdRetrievalAction].toInstance(mockSubscriptionIdRetrievalAction)
+      ).build()
+
+      running(application) {
+        val request = FakeRequest(GET, controllers.provideContactDetails.routes.ProvideContactCheckAnswersController.onPageLoad().url)
+
+        val result = route(application, request).value
+
+        val view = application.injector.instanceOf[ProvideContactCheckAnswersView]
+
+        status(result) mustEqual SEE_OTHER
+        redirectLocation(result).value mustEqual controllers.routes.JourneyRecoveryController.onPageLoad().url
+      }
+    }
+
     "must redirect ContactUpdated when service returns success" in {
 
       val ua = emptyUserAnswers.withPage(PrimaryContactNamePage, "testname")
