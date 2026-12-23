@@ -23,11 +23,11 @@ import models.requests.DataRequestWithSubscriptionId
 import models.subscription.response.{IndividualRegistrationType, OrganisationRegistrationType, RegistrationType}
 import models.{IdentifierType, SubscriptionID}
 import play.api.Logging
-import play.api.mvc.Results.*
-import play.api.mvc.*
+import play.api.mvc.Results._
+import play.api.mvc._
 import services.SubscriptionService
 import uk.gov.hmrc.auth.core.AuthProvider.GovernmentGateway
-import uk.gov.hmrc.auth.core.*
+import uk.gov.hmrc.auth.core._
 import uk.gov.hmrc.auth.core.retrieve.v2.Retrievals
 import uk.gov.hmrc.auth.core.retrieve.~
 import uk.gov.hmrc.http.HeaderCarrier
