@@ -35,7 +35,7 @@ import models.register.response.{RegisterWithIDResponse, RegisterWithIDResponseD
 import models.shared.Parameters
 import org.scalatestplus.scalacheck.ScalaCheckPropertyChecks
 import play.api.Application
-import play.api.http.Status.{NOT_FOUND, OK, SERVICE_UNAVAILABLE}
+import play.api.http.Status.{INTERNAL_SERVER_ERROR, NOT_FOUND, OK, SERVICE_UNAVAILABLE}
 import play.api.inject.guice.GuiceApplicationBuilder
 import play.api.libs.json.Json
 
@@ -145,9 +145,9 @@ class RegistrationConnectorSpec extends SpecBase with WireMockServerHandler with
         result.value.futureValue mustBe Left(ServiceUnavailableError)
       }
 
-      "return 503 and NOT_FOUND when remote server returns a 503 with error code 001 and error message 'Request could not be processed'" in {
+      "return 500 and NOT_FOUND when remote server returns  code 503 with error code 001 and error message 'Request could not be processed'" in {
 
-        stubResponse("/individual/nino", SERVICE_UNAVAILABLE, requestCouldNotBeProcessedResponse_error_code_001)
+        stubResponse("/individual/nino", INTERNAL_SERVER_ERROR, requestCouldNotBeProcessedResponse_error_code_001)
 
         val result = connector.withIndividualNino(registrationWithIndividualIDPayload)
         result.value.futureValue mustBe Left(NotFoundError)
@@ -187,6 +187,14 @@ class RegistrationConnectorSpec extends SpecBase with WireMockServerHandler with
 
         val result = connector.withOrganisationUtr(registrationWithOrganisationIDPayload)
         result.value.futureValue mustBe Left(ServiceUnavailableError)
+      }
+
+      "return 500 and NOT_FOUND when remote server returns  code 503 with error code 001 and error message 'Request could not be processed'" in {
+
+        stubResponse("/organisation/utr", INTERNAL_SERVER_ERROR, requestCouldNotBeProcessedResponse_error_code_001)
+
+        val result = connector.withOrganisationUtr(registrationWithOrganisationIDPayload)
+        result.value.futureValue mustBe Left(NotFoundError)
       }
     }
 
