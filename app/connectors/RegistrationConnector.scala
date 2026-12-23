@@ -37,8 +37,9 @@ import javax.inject.Inject
 import scala.concurrent.{ExecutionContext, Future}
 
 class RegistrationConnector @Inject() (val config: FrontendAppConfig, val http: HttpClientV2) extends Logging {
-
-  val submissionUrl = s"${config.businessMatchingUrl}/registration"
+  val ninoRegistrationPath = "/crs-fatca-registration/registration/individual/nino"
+  val OrganisationUtrPath  = "/crs-fatca-registration/registration/organisation/utr"
+  val submissionUrl        = s"${config.businessMatchingUrl}/registration"
 
   def withIndividualNino(
     registration: RegisterWithID
@@ -63,7 +64,9 @@ class RegistrationConnector @Inject() (val config: FrontendAppConfig, val http: 
           case responseMessage if is2xx(responseMessage.status) =>
             Right(responseMessage.json.as[RegistrationWithIDResponse])
           case responseMessage =>
-            handleError(responseMessage)
+            if endpoint.getPath.contains(ninoRegistrationPath) || endpoint.getPath.contains(OrganisationUtrPath) then
+              handleErrorForNinoAndOrgUtrReg(responseMessage)
+            else handleError(responseMessage)
         }
     }
 
@@ -101,6 +104,22 @@ class RegistrationConnector @Inject() (val config: FrontendAppConfig, val http: 
         Left(NotFoundError)
       case BAD_REQUEST =>
         Left(BadRequestError)
+      case _ =>
+        Left(ServiceUnavailableError)
+    }
+
+  private def handleErrorForNinoAndOrgUtrReg[A](responseMessage: HttpResponse): Either[ApiError, A] =
+    responseMessage.status match {
+      case NOT_FOUND =>
+        Left(NotFoundError)
+      case BAD_REQUEST =>
+        Left(BadRequestError)
+      case INTERNAL_SERVER_ERROR
+          if (Json.parse(responseMessage.body) \ "errorDetail" \ "errorCode").asOpt[String].contains("503") &&
+            (Json.parse(responseMessage.body) \ "errorDetail" \ "sourceFaultDetail" \ "detail").asOpt[Seq[String]].contains(Seq(
+              "001 - Request could not be processed"
+            )) =>
+        Left(NotFoundError)
       case _ =>
         Left(ServiceUnavailableError)
     }
