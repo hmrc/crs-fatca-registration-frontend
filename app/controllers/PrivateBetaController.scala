@@ -49,19 +49,14 @@ class PrivateBetaController @Inject() (
       } else {
         authorised().retrieve(Retrievals.internalId and Retrievals.allEnrolments) {
 
-          case Some(internalId) ~ enrolments
+          case _ ~ enrolments
               if enrolments.enrolments.exists(_.key == config.enrolmentKey) =>
-            for {
-              updatedAnswers <- Future.fromTry(
-                UserAnswers(internalId)
-                  .set(PrivateBetaAccessCodePage, password)
+            Future.successful(
+              Redirect(
+                s"${config.crsFatcaFIManagementFrontendUrl}/private-beta",
+                Map("password" -> Seq(password))
               )
-              _ <- sessionRepository.set(updatedAnswers)
-            } yield Redirect(
-              s"${config.crsFatcaFIManagementFrontendUrl}/private-beta",
-              Map("password" -> Seq(password))
             )
-
           case Some(internalId) ~ _ =>
             for {
               existingAnswers <- sessionRepository.get(internalId)

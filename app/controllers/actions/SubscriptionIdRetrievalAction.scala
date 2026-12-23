@@ -129,12 +129,13 @@ class SubscriptionIdRetrievalActionExtractor @Inject() (
   }
 
   private def checkPrivateBetaAccess(userId: String, request: RequestHeader): Future[Boolean] = {
-    val changeContactUrls = Set(
+    val contactUrls = Set(
       controllers.changeContactDetails.routes.ChangeOrganisationContactDetailsController.onPageLoad().url,
-      controllers.changeContactDetails.routes.ChangeIndividualContactDetailsController.onPageLoad().url
+      controllers.changeContactDetails.routes.ChangeIndividualContactDetailsController.onPageLoad().url,
+      controllers.provideContactDetails.routes.ContactDetailsNeededController.onPageLoad().url
     )
 
-    if (config.privateBetaEnabled && request.method == "GET" && changeContactUrls.contains(request.path)) {
+    if (config.privateBetaEnabled && request.method == "GET" && contactUrls.contains(request.path)) {
       request.getQueryString("password") match {
         case Some(password) =>
           privateBetaAccess.savePrivateBetaAccess(userId, password)
