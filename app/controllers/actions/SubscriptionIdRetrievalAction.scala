@@ -23,11 +23,11 @@ import models.requests.DataRequestWithSubscriptionId
 import models.subscription.response.{IndividualRegistrationType, OrganisationRegistrationType, RegistrationType}
 import models.{IdentifierType, SubscriptionID}
 import play.api.Logging
-import play.api.mvc.Results._
-import play.api.mvc._
+import play.api.mvc.Results.*
+import play.api.mvc.*
 import services.SubscriptionService
 import uk.gov.hmrc.auth.core.AuthProvider.GovernmentGateway
-import uk.gov.hmrc.auth.core._
+import uk.gov.hmrc.auth.core.*
 import uk.gov.hmrc.auth.core.retrieve.v2.Retrievals
 import uk.gov.hmrc.auth.core.retrieve.~
 import uk.gov.hmrc.http.HeaderCarrier
@@ -129,12 +129,13 @@ class SubscriptionIdRetrievalActionExtractor @Inject() (
   }
 
   private def checkPrivateBetaAccess(userId: String, request: RequestHeader): Future[Boolean] = {
-    val changeContactUrls = Set(
+    val contactUrls = Set(
       controllers.changeContactDetails.routes.ChangeOrganisationContactDetailsController.onPageLoad().url,
-      controllers.changeContactDetails.routes.ChangeIndividualContactDetailsController.onPageLoad().url
+      controllers.changeContactDetails.routes.ChangeIndividualContactDetailsController.onPageLoad().url,
+      controllers.provideContactDetails.routes.ContactDetailsNeededController.onPageLoad().url
     )
 
-    if (config.privateBetaEnabled && request.method == "GET" && changeContactUrls.contains(request.path)) {
+    if (config.privateBetaEnabled && request.method == "GET" && contactUrls.contains(request.path)) {
       request.getQueryString("password") match {
         case Some(password) =>
           privateBetaAccess.savePrivateBetaAccess(userId, password)
