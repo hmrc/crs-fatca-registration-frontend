@@ -19,6 +19,7 @@ package services
 import cats.data.EitherT
 import cats.implicits.catsStdInstancesForFuture
 import connectors.SubscriptionConnector
+import models.email.ContactEmailInfo
 import models.error.ApiError
 import models.error.ApiError.MandatoryInformationMissingError
 import models.error.ServiceErrors.Other_Error
@@ -36,7 +37,11 @@ import javax.inject.Inject
 import scala.concurrent.{ExecutionContext, Future}
 import scala.util.Try
 
-class SubscriptionService @Inject() (val subscriptionConnector: SubscriptionConnector, val subscriptionRepository: SubscriptionRepository) extends Logging {
+class SubscriptionService @Inject() (
+  val subscriptionConnector: SubscriptionConnector,
+  val subscriptionRepository: SubscriptionRepository,
+  emailService: EmailService
+) extends Logging {
 
   def updateContactDetailsWithAuditData(
     subscriptionId: SubscriptionID,
@@ -97,13 +102,41 @@ class SubscriptionService @Inject() (val subscriptionConnector: SubscriptionConn
         populateUserAnswersFromIndContactInfo[ChangeIndividualContactDetailsPages](userAnswers, responseDetail.crfaSubscriptionDetails.primaryContact)
     } yield contactSet
 
-  def updateMigratedContactDetails(userAnswers: UserAnswers, subscriptionId: SubscriptionID)(implicit hc: HeaderCarrier, ec: ExecutionContext): Future[Unit] = {
-    val buildRequest: (DisplaySubscriptionResponse, UserAnswers) => Option[UpdateSubscriptionRequest] = UpdateSubscriptionRequest.convertToRequestForMigrated
+  def updateMigratedContactDetails(
+    userAnswers: UserAnswers,
+    subscriptionId: SubscriptionID
+  )(implicit hc: HeaderCarrier, ec: ExecutionContext): Future[Unit] = {
+    val buildRequest: (DisplaySubscriptionResponse, UserAnswers) => Option[UpdateSubscriptionRequest] =
+      UpdateSubscriptionRequest.convertToRequestForMigrated
+
     updateContactDetails(subscriptionId, userAnswers, buildRequest).flatMap {
-      case Some(_) => Future.successful(())
+      case Some(result) =>
+        sendMigratedContactEmails(result.updated)
+        Future.successful(())
       case None =>
         logger.error("Unable to update contact details")
         Future.failed(Other_Error)
+    }
+  }
+
+  private def sendMigratedContactEmails(
+    updated: UpdateSubscriptionRequest
+  )(implicit hc: HeaderCarrier, ec: ExecutionContext): Unit = {
+    val contacts = (updated.primaryContact :: updated.secondaryContact.toList).map {
+      contact =>
+        ContactEmailInfo(contact.contactInformation.fullName, contact.email)
+    }
+
+    updated.tradingName.filter(_.trim.nonEmpty) match {
+      case Some(businessName) =>
+        val _ = emailService.sendMigratedContactEmails(contacts, businessName).leftMap {
+          error =>
+            logger.warn("SubscriptionService: Failed to send migrated contact confirmation email, ignoring failure")
+            error
+        }
+
+      case None =>
+        logger.warn("SubscriptionService: Business name missing, unable to send migrated contact confirmation email")
     }
   }
 

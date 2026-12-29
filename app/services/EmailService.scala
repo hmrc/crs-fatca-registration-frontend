@@ -34,20 +34,45 @@ class EmailService @Inject() (
 )(implicit ec: ExecutionContext)
     extends Logging {
 
-  final private val regSuccessfulTemplateId = "crs_fatca_registration_successful"
+  final private val regSuccessfulTemplateId   = "crs_fatca_registration_successful"
+  final private val migratedContactTemplateId = "crs_fatca_migrated_contact_details_confirmed"
 
   def sendEmails(contacts: List[ContactEmailInfo])(
     implicit hc: HeaderCarrier
   ): EitherT[Future, ApiError, Unit] =
+    sendEmailsWithTemplate(
+      contacts,
+      regSuccessfulTemplateId,
+      contact => Map("name" -> contact.name)
+    )
+
+  def sendMigratedContactEmails(
+    contacts: List[ContactEmailInfo],
+    businessName: String
+  )(implicit hc: HeaderCarrier): EitherT[Future, ApiError, Unit] =
+    sendEmailsWithTemplate(
+      contacts,
+      migratedContactTemplateId,
+      contact =>
+        Map(
+          "contactName"  -> contact.name,
+          "businessName" -> businessName
+        )
+    )
+
+  private def sendEmailsWithTemplate(
+    contacts: List[ContactEmailInfo],
+    templateId: String,
+    templateParams: ContactEmailInfo => Map[String, String]
+  )(implicit hc: HeaderCarrier): EitherT[Future, ApiError, Unit] =
     if (contacts.isEmpty) {
-      logger.warn("EmailService: No contacts to send registration confirmation emails to")
+      logger.warn("EmailService: No contacts to send confirmation emails to")
       EitherT.pure[Future, ApiError](())
     } else {
 
       val emailTraversable = contacts.traverse {
         contact =>
-          val parameters = Map("name" -> contact.name)
-          emailConnector.sendEmail(contact.email, regSuccessfulTemplateId, parameters)
+          emailConnector.sendEmail(contact.email, templateId, templateParams(contact))
       }
 
       for {
@@ -58,12 +83,12 @@ class EmailService @Inject() (
 
         if (failureCount > 0) {
           logger.warn(
-            s"EmailService: Failed to send $failureCount out of ${emailResults.length} registration confirmation email(s)"
+            s"EmailService: Failed to send $failureCount out of ${emailResults.length} confirmation email(s)"
           )
         }
 
         logger.info(
-          s"EmailService: Successfully sent $successCount out of ${emailResults.length} registration confirmation email(s)"
+          s"EmailService: Successfully sent $successCount out of ${emailResults.length} confirmation email(s)"
         )
       }
     }

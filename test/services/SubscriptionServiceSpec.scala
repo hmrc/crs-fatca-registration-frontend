@@ -23,14 +23,21 @@ import com.softwaremill.quicklens.*
 import connectors.SubscriptionConnector
 import generators.ModelGenerators
 import helpers.JsonFixtures.*
+import models.email.ContactEmailInfo
 import models.error.ApiError
 import models.error.ApiError.*
 import models.error.ServiceErrors.Other_Error
 import models.subscription.request.*
-import models.subscription.response.{DisplaySubscriptionResponse, IndividualRegistrationType, OrganisationRegistrationType}
+import models.subscription.response.{
+  CrfaSubscriptionDetails,
+  DisplayResponseDetail,
+  DisplaySubscriptionResponse,
+  IndividualRegistrationType,
+  OrganisationRegistrationType
+}
 import models.{Address, Country, Name, ReporterType, SubscriptionID, UserAnswers, UserSubscription}
-import org.mockito.ArgumentMatchers.any
-import org.mockito.Mockito.{times, verify, when}
+import org.mockito.ArgumentMatchers.{any, eq as eqTo}
+import org.mockito.Mockito.{never, times, verify, when}
 import org.mockito.MockitoSugar.reset
 import org.scalacheck.Arbitrary.arbitrary
 import org.scalatestplus.scalacheck.ScalaCheckPropertyChecks
@@ -41,7 +48,10 @@ import pages.provideContactDetails.{
   PrimaryContactHavePhonePage,
   PrimaryContactNamePage,
   PrimaryContactPhonePage,
-  ProvideHaveSecondContactPage
+  ProvideHaveSecondContactPage,
+  ProvideSecondContactEmailPage,
+  ProvideSecondContactHavePhonePage,
+  ProvideSecondContactNamePage
 }
 import play.api.inject.bind
 import repositories.SubscriptionRepository
@@ -55,6 +65,7 @@ class SubscriptionServiceSpec extends SpecBase with ScalaCheckPropertyChecks wit
 
   val mockSubscriptionConnector: SubscriptionConnector   = mock[SubscriptionConnector]
   val mockSubscriptionRepository: SubscriptionRepository = mock[SubscriptionRepository]
+  val mockEmailService: EmailService                     = mock[EmailService]
 
   private val indPages          = ContactTypePage.individualContactDetailsPages
   private val orgPrimaryPages   = ContactTypePage.primaryContactDetailsPages
@@ -63,10 +74,12 @@ class SubscriptionServiceSpec extends SpecBase with ScalaCheckPropertyChecks wit
   private val application = applicationBuilder()
     .overrides(bind[SubscriptionConnector].toInstance(mockSubscriptionConnector))
     .overrides(bind[SubscriptionRepository].toInstance(mockSubscriptionRepository))
+    .overrides(bind[EmailService].toInstance(mockEmailService))
 
   override def beforeEach(): Unit = {
     reset(mockSubscriptionConnector)
     reset(mockSubscriptionRepository)
+    reset(mockEmailService)
     super.beforeEach()
   }
 
@@ -564,52 +577,196 @@ class SubscriptionServiceSpec extends SpecBase with ScalaCheckPropertyChecks wit
 
     "updateMigratedContactDetails" - {
 
-      "must return Some(SuccessfulContactDetailsUpdate) for MigratedType" in {
-        forAll(arbitrary[DisplaySubscriptionResponse], arbitrary[OrganisationDetails], validPhoneNumber(PhoneNumberLength)) {
-          (subscription, organisationDetails, contactPhoneNumber) =>
-            val subscriptionResponse = subscription
-              .modify(_.success.crfaSubscriptionDetails.primaryContact.contactInformation).setTo(organisationDetails)
-              .modify(_.success.crfaSubscriptionDetails.secondaryContact).setTo(None)
+      val businessName = "Test Business Ltd"
 
-            val userAnswers = emptyUserAnswers
-              .withPage(PrimaryContactNamePage, name.fullName)
-              .withPage(PrimaryContactEmailPage, subscription.success.crfaSubscriptionDetails.primaryContact.email)
-              .withPage(PrimaryContactHavePhonePage, true)
-              .withPage(PrimaryContactPhonePage, contactPhoneNumber)
-              .withPage(ProvideHaveSecondContactPage, false)
+      val primaryContact = ContactEmailInfo(
+        name = "Ben White",
+        email = "ben@example.com"
+      )
 
-            when(mockSubscriptionConnector.readSubscription(any[ReadSubscriptionRequest])(any[HeaderCarrier](), any[ExecutionContext]()))
-              .thenReturn(Future.successful(Some(subscriptionResponse)))
-            when(mockSubscriptionConnector.updateSubscription(any())(any[HeaderCarrier](), any[ExecutionContext]()))
-              .thenReturn(Future.successful(true))
+      val secondaryContact = ContactEmailInfo(
+        name = "John Smith",
+        email = "john@example.com"
+      )
 
-            val result = service.updateMigratedContactDetails(userAnswers, subscriptionId).futureValue
-            result mustBe ()
-        }
+      val subscriptionResponse = DisplaySubscriptionResponse(
+        DisplayResponseDetail(
+          CrfaSubscriptionDetails(
+            crfaReference = subscriptionId.value,
+            tradingName = Some(businessName),
+            gbUser = true,
+            primaryContact = ContactInformation(
+              OrganisationDetails(primaryContact.name),
+              primaryContact.email,
+              Some("01234567890")
+            ),
+            secondaryContact = None
+          )
+        )
+      )
+
+      val primaryUserAnswers = emptyUserAnswers
+        .withPage(PrimaryContactNamePage, primaryContact.name)
+        .withPage(PrimaryContactEmailPage, primaryContact.email)
+        .withPage(PrimaryContactHavePhonePage, true)
+        .withPage(PrimaryContactPhonePage, "01234567890")
+        .withPage(ProvideHaveSecondContactPage, false)
+
+      val secondaryUserAnswers = primaryUserAnswers
+        .withPage(ProvideHaveSecondContactPage, true)
+        .withPage(ProvideSecondContactNamePage, secondaryContact.name)
+        .withPage(ProvideSecondContactEmailPage, secondaryContact.email)
+        .withPage(ProvideSecondContactHavePhonePage, false)
+
+      "must send a confirmation email to the primary contact when existing contact details are confirmed" in {
+        when(mockSubscriptionConnector.readSubscription(any[ReadSubscriptionRequest])(any[HeaderCarrier](), any[ExecutionContext]()))
+          .thenReturn(Future.successful(Some(subscriptionResponse)))
+
+        when(mockSubscriptionConnector.updateSubscription(any())(any[HeaderCarrier](), any[ExecutionContext]()))
+          .thenReturn(Future.successful(true))
+
+        when(mockEmailService.sendMigratedContactEmails(any(), any())(any[HeaderCarrier]()))
+          .thenReturn(EitherT.rightT[Future, ApiError](()))
+
+        val result = service.updateMigratedContactDetails(primaryUserAnswers, subscriptionId).futureValue
+
+        result mustBe ()
+
+        verify(mockEmailService, times(1)).sendMigratedContactEmails(
+          eqTo(List(primaryContact)),
+          eqTo(businessName)
+        )(any[HeaderCarrier]())
       }
 
-      "must return Other_Error for MigratedType" in {
-        forAll(arbitrary[DisplaySubscriptionResponse], arbitrary[OrganisationDetails], validPhoneNumber(PhoneNumberLength)) {
-          (subscription, organisationDetails, contactPhoneNumber) =>
-            val subscriptionResponse = subscription
-              .modify(_.success.crfaSubscriptionDetails.primaryContact.contactInformation).setTo(organisationDetails)
-              .modify(_.success.crfaSubscriptionDetails.secondaryContact).setTo(None)
+      "must send confirmation emails to both primary and secondary contacts when a secondary contact is provided" in {
+        when(mockSubscriptionConnector.readSubscription(any[ReadSubscriptionRequest])(any[HeaderCarrier](), any[ExecutionContext]()))
+          .thenReturn(Future.successful(Some(subscriptionResponse)))
 
-            val userAnswers = emptyUserAnswers
-              .withPage(PrimaryContactNamePage, name.fullName)
-              .withPage(PrimaryContactEmailPage, subscription.success.crfaSubscriptionDetails.primaryContact.email)
-              .withPage(PrimaryContactHavePhonePage, true)
-              .withPage(PrimaryContactPhonePage, contactPhoneNumber)
-              .withPage(ProvideHaveSecondContactPage, false)
+        when(mockSubscriptionConnector.updateSubscription(any())(any[HeaderCarrier](), any[ExecutionContext]()))
+          .thenReturn(Future.successful(true))
 
-            when(mockSubscriptionConnector.readSubscription(any[ReadSubscriptionRequest])(any[HeaderCarrier](), any[ExecutionContext]()))
-              .thenReturn(Future.successful(Some(subscriptionResponse)))
-            when(mockSubscriptionConnector.updateSubscription(any())(any[HeaderCarrier](), any[ExecutionContext]()))
-              .thenReturn(Future.successful(false))
+        when(mockEmailService.sendMigratedContactEmails(any(), any())(any[HeaderCarrier]()))
+          .thenReturn(EitherT.rightT[Future, ApiError](()))
 
-            val result = service.updateMigratedContactDetails(userAnswers, subscriptionId)
-            result.failed.futureValue mustBe Other_Error
-        }
+        val result = service.updateMigratedContactDetails(secondaryUserAnswers, subscriptionId).futureValue
+
+        result mustBe ()
+
+        verify(mockEmailService, times(1)).sendMigratedContactEmails(
+          eqTo(List(primaryContact, secondaryContact)),
+          eqTo(businessName)
+        )(any[HeaderCarrier]())
+      }
+
+      "must send a confirmation email to the updated primary contact when contact details are changed" in {
+        val updatedContact = ContactEmailInfo(
+          name = "Jane Smith",
+          email = "jane@example.com"
+        )
+
+        val updatedUserAnswers = primaryUserAnswers
+          .withPage(PrimaryContactNamePage, updatedContact.name)
+          .withPage(PrimaryContactEmailPage, updatedContact.email)
+
+        when(mockSubscriptionConnector.readSubscription(any[ReadSubscriptionRequest])(any[HeaderCarrier](), any[ExecutionContext]()))
+          .thenReturn(Future.successful(Some(subscriptionResponse)))
+
+        when(mockSubscriptionConnector.updateSubscription(any())(any[HeaderCarrier](), any[ExecutionContext]()))
+          .thenReturn(Future.successful(true))
+
+        when(mockEmailService.sendMigratedContactEmails(any(), any())(any[HeaderCarrier]()))
+          .thenReturn(EitherT.rightT[Future, ApiError](()))
+
+        val result = service.updateMigratedContactDetails(updatedUserAnswers, subscriptionId).futureValue
+
+        result mustBe ()
+
+        verify(mockEmailService, times(1)).sendMigratedContactEmails(
+          eqTo(List(updatedContact)),
+          eqTo(businessName)
+        )(any[HeaderCarrier]())
+      }
+
+      "must return successfully when the email service returns an error" in {
+        when(mockSubscriptionConnector.readSubscription(any[ReadSubscriptionRequest])(any[HeaderCarrier](), any[ExecutionContext]()))
+          .thenReturn(Future.successful(Some(subscriptionResponse)))
+
+        when(mockSubscriptionConnector.updateSubscription(any())(any[HeaderCarrier](), any[ExecutionContext]()))
+          .thenReturn(Future.successful(true))
+
+        when(mockEmailService.sendMigratedContactEmails(any(), any())(any[HeaderCarrier]()))
+          .thenReturn(EitherT.leftT[Future, Unit](ApiError.InternalServerError))
+
+        val result = service.updateMigratedContactDetails(primaryUserAnswers, subscriptionId).futureValue
+
+        result mustBe ()
+
+        verify(mockEmailService, times(1)).sendMigratedContactEmails(
+          eqTo(List(primaryContact)),
+          eqTo(businessName)
+        )(any[HeaderCarrier]())
+      }
+
+      "must return successfully without sending emails when trading name is missing" in {
+        val subscriptionWithoutTradingName = subscriptionResponse
+          .modify(_.success.crfaSubscriptionDetails.tradingName)
+          .setTo(None)
+
+        when(mockSubscriptionConnector.readSubscription(any[ReadSubscriptionRequest])(any[HeaderCarrier](), any[ExecutionContext]()))
+          .thenReturn(Future.successful(Some(subscriptionWithoutTradingName)))
+
+        when(mockSubscriptionConnector.updateSubscription(any())(any[HeaderCarrier](), any[ExecutionContext]()))
+          .thenReturn(Future.successful(true))
+
+        val result = service.updateMigratedContactDetails(primaryUserAnswers, subscriptionId).futureValue
+
+        result mustBe ()
+
+        verify(mockEmailService, never()).sendMigratedContactEmails(any(), any())(any[HeaderCarrier]())
+      }
+
+      "must return successfully without sending emails when trading name is blank" in {
+        val subscriptionWithBlankTradingName = subscriptionResponse
+          .modify(_.success.crfaSubscriptionDetails.tradingName)
+          .setTo(Some("   "))
+
+        when(mockSubscriptionConnector.readSubscription(any[ReadSubscriptionRequest])(any[HeaderCarrier](), any[ExecutionContext]()))
+          .thenReturn(Future.successful(Some(subscriptionWithBlankTradingName)))
+
+        when(mockSubscriptionConnector.updateSubscription(any())(any[HeaderCarrier](), any[ExecutionContext]()))
+          .thenReturn(Future.successful(true))
+
+        val result = service.updateMigratedContactDetails(primaryUserAnswers, subscriptionId).futureValue
+
+        result mustBe ()
+
+        verify(mockEmailService, never()).sendMigratedContactEmails(any(), any())(any[HeaderCarrier]())
+      }
+
+      "must return Other_Error and not send emails when the subscription update fails" in {
+        when(mockSubscriptionConnector.readSubscription(any[ReadSubscriptionRequest])(any[HeaderCarrier](), any[ExecutionContext]()))
+          .thenReturn(Future.successful(Some(subscriptionResponse)))
+
+        when(mockSubscriptionConnector.updateSubscription(any())(any[HeaderCarrier](), any[ExecutionContext]()))
+          .thenReturn(Future.successful(false))
+
+        val result = service.updateMigratedContactDetails(primaryUserAnswers, subscriptionId)
+
+        result.failed.futureValue mustBe Other_Error
+
+        verify(mockEmailService, never()).sendMigratedContactEmails(any(), any())(any[HeaderCarrier]())
+      }
+
+      "must return Other_Error and not send emails when the subscription cannot be retrieved" in {
+        when(mockSubscriptionConnector.readSubscription(any[ReadSubscriptionRequest])(any[HeaderCarrier](), any[ExecutionContext]()))
+          .thenReturn(Future.successful(None))
+
+        val result = service.updateMigratedContactDetails(primaryUserAnswers, subscriptionId)
+
+        result.failed.futureValue mustBe Other_Error
+
+        verify(mockSubscriptionConnector, never()).updateSubscription(any())(any[HeaderCarrier](), any[ExecutionContext]())
+        verify(mockEmailService, never()).sendMigratedContactEmails(any(), any())(any[HeaderCarrier]())
       }
     }
   }
