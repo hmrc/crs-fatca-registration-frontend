@@ -37,8 +37,8 @@ import javax.inject.Inject
 import scala.concurrent.{ExecutionContext, Future}
 
 class RegistrationConnector @Inject() (val config: FrontendAppConfig, val http: HttpClientV2) extends Logging {
-  val ninoRegistrationPath = "/crs-fatca-registration/registration/individual/nino"
-  val OrganisationUtrPath  = "/crs-fatca-registration/registration/organisation/utr"
+  val ninoRegistrationPath = "/individual/nino"
+  val OrganisationUtrPath  = "/organisation/utr"
   val submissionUrl        = s"${config.businessMatchingUrl}/registration"
 
   def withIndividualNino(
@@ -64,7 +64,7 @@ class RegistrationConnector @Inject() (val config: FrontendAppConfig, val http: 
           case responseMessage if is2xx(responseMessage.status) =>
             Right(responseMessage.json.as[RegistrationWithIDResponse])
           case responseMessage =>
-            if endpoint.getPath.contains(ninoRegistrationPath) || endpoint.getPath.contains(OrganisationUtrPath) then
+            if endpoint.getPath.contains(basePath(ninoRegistrationPath)) || endpoint.getPath.contains(basePath(OrganisationUtrPath)) then
               handleErrorForNinoAndOrgUtrReg(responseMessage)
             else handleError(responseMessage)
         }
@@ -124,4 +124,5 @@ class RegistrationConnector @Inject() (val config: FrontendAppConfig, val http: 
         Left(ServiceUnavailableError)
     }
 
+  private def basePath(path: String) = s"/crs-fatca-registration/registration$path"
 }

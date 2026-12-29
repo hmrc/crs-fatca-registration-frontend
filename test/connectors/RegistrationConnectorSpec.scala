@@ -145,7 +145,7 @@ class RegistrationConnectorSpec extends SpecBase with WireMockServerHandler with
         result.value.futureValue mustBe Left(ServiceUnavailableError)
       }
 
-      "return 500 and NOT_FOUND when remote server returns  code 503 with error code 001 and error message 'Request could not be processed'" in {
+      "return NOT_FOUND when remote server returns a 500 http status with with response bode with code 503 with error code 001 and error message 'Request could not be processed'" in {
 
         stubResponse("/individual/nino", INTERNAL_SERVER_ERROR, requestCouldNotBeProcessedResponse_error_code_001)
 
@@ -189,7 +189,7 @@ class RegistrationConnectorSpec extends SpecBase with WireMockServerHandler with
         result.value.futureValue mustBe Left(ServiceUnavailableError)
       }
 
-      "return 500 and NOT_FOUND when remote server returns  code 503 with error code 001 and error message 'Request could not be processed'" in {
+      "return NOT_FOUND when remote server returns a 500 http status with with response bode with code 503 with error code 001 and error message 'Request could not be processed'" in {
 
         stubResponse("/organisation/utr", INTERNAL_SERVER_ERROR, requestCouldNotBeProcessedResponse_error_code_001)
 
