@@ -17,7 +17,6 @@
 package controllers
 
 import controllers.actions.*
-import models.UserAnswers
 import pages.changeContactDetails.OrganisationSecondContactEmailPage
 import pages.{ContactEmailPage, IndContactEmailPage, SecondContactEmailPage, SubscriptionIDPage}
 import play.api.i18n.{I18nSupport, MessagesApi}
